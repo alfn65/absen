@@ -1127,18 +1127,37 @@ function getOrCreateSheet(ss, name, headers) {
       return absenData.find(r => normName(r.nama) === key);
     }
 
+    function getMemberMeta(nama, fallbackJobdesk = "ERO", fallbackBrand = "") {
+      const m = teamData.find(item => normName(item.nama) === normName(nama));
+      if (m) {
+        return {
+          nama: m.nama || String(nama).trim(),
+          jobdesk: String(m.jobdesk || fallbackJobdesk || "ERO").trim().toUpperCase(),
+          brand: String(m.brand || fallbackBrand || "").trim()
+        };
+      }
+      return {
+        nama: String(nama).trim(),
+        jobdesk: String(fallbackJobdesk || "ERO").trim().toUpperCase(),
+        brand: String(fallbackBrand || "").trim()
+      };
+    }
+
     function getOrCreateRecord(nama) {
       let rec = findAbsenRecord(nama);
+      const meta = getMemberMeta(nama);
       if (!rec) {
-        const member = teamData.find(m => normName(m.nama) === normName(nama)) || { jobdesk: "ERO", brand: "" };
         rec = {
-          nama: String(nama).trim(),
-          jobdesk: String(member.jobdesk || "ERO").toUpperCase(),
-          brand: member.brand || "",
+          nama: meta.nama,
+          jobdesk: meta.jobdesk,
+          brand: meta.brand,
           in: "", break: "", doneBreak: "", out: "",
           offDay: false, photoUrl: ""
         };
         absenData.push(rec);
+      } else {
+        rec.jobdesk = meta.jobdesk || rec.jobdesk || "ERO";
+        if (meta.brand) rec.brand = meta.brand;
       }
       return rec;
     }
@@ -1273,7 +1292,17 @@ function getOrCreateSheet(ss, name, headers) {
         });
       };
 
-      const eroList = sortByInOrder(absenData.filter(r => String(r.jobdesk).toUpperCase() === "ERO"));
+      const normalizedRecords = absenData.map(r => {
+        const meta = getMemberMeta(r.nama, r.jobdesk, r.brand);
+        return {
+          ...r,
+          nama: meta.nama || r.nama,
+          jobdesk: meta.jobdesk,
+          brand: meta.brand
+        };
+      });
+
+      const eroList = sortByInOrder(normalizedRecords.filter(r => String(r.jobdesk).toUpperCase() === "ERO"));
       if (eroList.length === 0) {
         lines.push("- (belum ada yang absen)");
       } else {
@@ -1283,7 +1312,7 @@ function getOrCreateSheet(ss, name, headers) {
       }
 
       lines.push("", "PROMOTOR");
-      const proList = sortByInOrder(absenData.filter(r => String(r.jobdesk).toUpperCase() === "PROMOTOR"));
+      const proList = sortByInOrder(normalizedRecords.filter(r => String(r.jobdesk).toUpperCase() === "PROMOTOR"));
       if (proList.length === 0) {
         lines.push("- (belum ada yang absen)");
       } else {
@@ -1361,6 +1390,16 @@ function getOrCreateSheet(ss, name, headers) {
     }
 
     async function sendPhotoAndListToWhatsApp() {
+      // Tarik data terbaru dari Google Sheet dulu agar list ERO & PROMOTOR saling kebawa
+      if (SCRIPT_URL && !SCRIPT_URL.includes("GANTI_DENGAN")) {
+        try {
+          await Promise.race([
+            syncAllData(false, true),
+            new Promise(resolve => setTimeout(resolve, 2500))
+          ]);
+        } catch (_) {}
+      }
+      renderWhatsAppPreview();
       const text = generateWhatsAppText();
 
       // 1. Selalu salin list ke clipboard terlebih dahulu
@@ -1555,26 +1594,26 @@ function getOrCreateSheet(ss, name, headers) {
         if (!r || !r.nama) return;
         map.set(normName(r.nama), { ...r });
       });
-      // Gabungkan dengan data server
+      // Gabungkan dengan data server & sinkronkan jobdesk/brand dengan list TIM Google Sheet
       (serverArr || []).forEach(s => {
         if (!s || !s.nama) return;
         const key = normName(s.nama);
-        if (map.has(key)) {
-          const cur = map.get(key);
-          map.set(key, {
-            nama: s.nama || cur.nama,
-            jobdesk: (s.jobdesk || cur.jobdesk || "ERO").toUpperCase(),
-            brand: s.brand || cur.brand || "",
-            in: s.in || cur.in || "",
-            break: s.break || cur.break || "",
-            doneBreak: s.doneBreak || cur.doneBreak || "",
-            out: s.out || cur.out || "",
-            offDay: s.offDay || cur.offDay || false,
-            photoUrl: s.photoUrl || cur.photoUrl || ""
-          });
-        } else {
-          map.set(key, { ...s });
-        }
+        const cur = map.get(key) || {};
+        const merged = {
+          nama: s.nama || cur.nama,
+          jobdesk: String(s.jobdesk || cur.jobdesk || "ERO").trim().toUpperCase(),
+          brand: String(s.brand || cur.brand || "").trim(),
+          in: s.in || cur.in || "",
+          break: s.break || cur.break || "",
+          doneBreak: s.doneBreak || cur.doneBreak || "",
+          out: s.out || cur.out || "",
+          offDay: Boolean(s.offDay || cur.offDay || false),
+          photoUrl: s.photoUrl || cur.photoUrl || ""
+        };
+        const meta = getMemberMeta(merged.nama, merged.jobdesk, merged.brand);
+        merged.jobdesk = meta.jobdesk;
+        if (meta.brand) merged.brand = meta.brand;
+        map.set(key, merged);
       });
       return Array.from(map.values());
     }
@@ -1584,7 +1623,7 @@ function getOrCreateSheet(ss, name, headers) {
       fetch(SCRIPT_URL, { method: "POST", mode: "no-cors", body: JSON.stringify({ action: "saveTeam", team: teamData }) }).catch(() => {});
     }
 
-    async function syncAllData(notify = false) {
+    async function syncAllData(notify = false, forceFresh = false) {
       const monitorLbl = document.getElementById("monitorSyncLabel");
       if (!SCRIPT_URL || SCRIPT_URL.includes("GANTI_DENGAN")) {
         document.getElementById("syncStatusText").textContent = "Mode lokal (isi Link Script di ⚙️)";
@@ -1592,7 +1631,12 @@ function getOrCreateSheet(ss, name, headers) {
         if (notify) showToast("Isi Link Script di Pengaturan ⚙️ dulu", true);
         return;
       }
-      if (isSyncing) return;
+      if (isSyncing) {
+        if (!forceFresh) return;
+        for (let i = 0; i < 20 && isSyncing; i++) {
+          await new Promise(r => setTimeout(r, 100));
+        }
+      }
       isSyncing = true;
       try {
         const res = await fetch(`${SCRIPT_URL}?action=getAll&dateKey=${getTodayKey()}&t=${Date.now()}`);
