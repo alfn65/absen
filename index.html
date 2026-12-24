@@ -2,83 +2,254 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#f2f2f7" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>ABSEN ERA 1</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
-    .tab-active { background-color: #dc2626; color: white; box-shadow: 0 2px 6px rgba(220,38,38,0.3); }
-    .camera-box { position: relative; width: 100%; background: #111827; border-radius: 1rem; overflow: hidden; }
-    video, #previewCanvas { width: 100%; display: block; max-height: 360px; object-fit: cover; }
+    :root {
+      --ios-bg: #f2f2f7;
+      --ios-card: rgba(255, 255, 255, 0.78);
+      --ios-border: rgba(60, 60, 67, 0.12);
+      --ios-accent: #ff3b30;
+      --ios-blue: #007aff;
+      --ios-green: #34c759;
+    }
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
+      background:
+        radial-gradient(circle at 12% 0%, rgba(255, 59, 48, 0.10), transparent 42%),
+        radial-gradient(circle at 92% 8%, rgba(0, 122, 255, 0.09), transparent 40%),
+        var(--ios-bg);
+      color: #111115;
+      padding-bottom: calc(env(safe-area-inset-bottom) + 28px);
+    }
+    .ios-glass {
+      background: var(--ios-card);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid var(--ios-border);
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+    }
+    .ios-pill-nav {
+      background: rgba(118, 118, 128, 0.12);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    .tab-active {
+      background: #ffffff;
+      color: #111115;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+    .camera-box {
+      position: relative;
+      width: 100%;
+      background: #0c0d10;
+      border-radius: 22px;
+      overflow: hidden;
+      aspect-ratio: 4 / 3;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    #video, #previewCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    #previewCanvas.is-hidden, #video.is-hidden { display: none !important; }
+    .ios-input {
+      background: rgba(118, 118, 128, 0.09);
+      border: 1px solid rgba(60, 60, 67, 0.10);
+      border-radius: 14px;
+      transition: all 0.18s ease;
+    }
+    .ios-input:focus {
+      background: #ffffff;
+      border-color: var(--ios-blue);
+      box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.16);
+      outline: none;
+    }
+
+    /* ==================== iOS 27 Passcode Modal Animations ==================== */
+    @keyframes iosOverlayIn {
+      from { opacity: 0; backdrop-filter: blur(0px); -webkit-backdrop-filter: blur(0px); }
+      to { opacity: 1; backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%); }
+    }
+    @keyframes iosOverlayOut {
+      from { opacity: 1; backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%); }
+      to { opacity: 0; backdrop-filter: blur(0px); -webkit-backdrop-filter: blur(0px); }
+    }
+    @keyframes iosSpringPopIn {
+      0% { opacity: 0; transform: scale(0.84) translateY(28px); filter: blur(6px); }
+      55% { opacity: 1; transform: scale(1.03) translateY(-4px); filter: blur(0); }
+      100% { opacity: 1; transform: scale(1) translateY(0); filter: blur(0); }
+    }
+    @keyframes iosSpringPopOut {
+      0% { opacity: 1; transform: scale(1) translateY(0); }
+      100% { opacity: 0; transform: scale(0.88) translateY(22px); filter: blur(4px); }
+    }
+    @keyframes iosShake {
+      0%, 100% { transform: translateX(0); }
+      18% { transform: translateX(-11px); }
+      36% { transform: translateX(10px); }
+      54% { transform: translateX(-7px); }
+      72% { transform: translateX(5px); }
+      88% { transform: translateX(-2px); }
+    }
+    .ios-pass-overlay {
+      background: rgba(15, 18, 28, 0.34);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+    }
+    .ios-pass-overlay.is-opening {
+      animation: iosOverlayIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .ios-pass-overlay.is-closing {
+      animation: iosOverlayOut 0.22s ease forwards;
+    }
+    .ios-pass-card {
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(32px) saturate(200%);
+      -webkit-backdrop-filter: blur(32px) saturate(200%);
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    }
+    .ios-pass-card.is-opening {
+      animation: iosSpringPopIn 0.42s cubic-bezier(0.18, 0.89, 0.32, 1.15) forwards;
+    }
+    .ios-pass-card.is-closing {
+      animation: iosSpringPopOut 0.22s cubic-bezier(0.4, 0, 1, 1) forwards;
+    }
+    .ios-pass-card.is-shake {
+      animation: iosShake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+    .pass-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      border: 1.8px solid rgba(17, 17, 21, 0.35);
+      background: transparent;
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.16s ease, border-color 0.16s ease;
+    }
+    .pass-dot.filled {
+      background: #111115;
+      border-color: #111115;
+      transform: scale(1.18);
+    }
+    .pass-dot.error {
+      background: #ff3b30;
+      border-color: #ff3b30;
+    }
+    .pass-dot.success {
+      background: #34c759;
+      border-color: #34c759;
+      transform: scale(1.25);
+    }
+    .ios-key {
+      background: rgba(118, 118, 128, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: transform 0.12s ease, background-color 0.16s ease;
+      user-select: none;
+    }
+    .ios-key:active {
+      transform: scale(0.92);
+      background: rgba(118, 118, 128, 0.28);
+    }
   </style>
 </head>
-<body class="min-h-screen pb-10">
+<body class="min-h-screen">
 
   <!-- Header -->
-  <header class="bg-red-600 text-white shadow-md sticky top-0 z-30">
-    <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between">
+  <header class="sticky top-0 z-30 ios-glass border-x-0 border-t-0" style="padding-top: env(safe-area-inset-top);">
+    <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between gap-2">
       <div>
-        <h1 class="text-lg font-extrabold tracking-tight">ABSEN ERA 1</h1>
-        <p id="headerDate" class="text-xs text-red-100 font-medium">Memuat tanggal...</p>
+        <div class="flex items-center gap-2">
+          <h1 class="text-[19px] font-extrabold tracking-tight text-gray-950">ABSEN ERA 1</h1>
+        </div>
+        <p id="headerDate" class="text-[11px] text-gray-500 font-medium">Memuat tanggal WIB...</p>
       </div>
-      <div class="text-right">
-        <div id="liveClock" class="text-base font-bold font-mono">00.00.00</div>
-        <button onclick="syncAllData(true)" class="text-[11px] bg-red-700 hover:bg-red-800 px-2.5 py-0.5 rounded-full mt-0.5 transition">
-          ↻ Sync Data
+      <div class="flex items-center gap-1.5">
+        <div class="text-right mr-1">
+          <div id="liveClock" class="text-xs font-bold font-mono text-gray-900">00.00.00</div>
+          <button onclick="syncAllData(true)" class="text-[10px] font-semibold text-blue-600 hover:underline">↻ Sync</button>
+        </div>
+        <button onclick="installApp()" title="Install Aplikasi" class="h-9 px-3 rounded-full bg-gray-950 text-white text-[11px] font-bold shadow-sm active:scale-95 transition">
+          ⬇ Install
+        </button>
+        <button onclick="openSettingsModal()" title="Pengaturan" class="h-9 w-9 rounded-full bg-white/90 border border-gray-200/80 text-gray-800 text-sm font-bold flex items-center justify-center shadow-sm active:scale-95 transition">
+          ⚙️
         </button>
       </div>
     </div>
   </header>
 
-  <main class="max-w-lg mx-auto px-4 mt-4 space-y-4">
+  <main class="max-w-lg mx-auto px-4 mt-3.5 space-y-3.5">
 
-    <!-- Navigation Tabs -->
-    <div class="grid grid-cols-3 gap-1.5 bg-white p-1.5 rounded-2xl shadow-sm border border-gray-200">
-      <button onclick="switchTab('absen')" id="btnTabAbsen" class="tab-active text-xs font-bold py-2.5 rounded-xl transition">
+    <!-- Install Guide Banner (muncul bila diklik di iOS/browser tanpa prompt otomatis) -->
+    <div id="installGuideBox" class="hidden ios-glass rounded-2xl p-3 text-xs text-gray-800 border-blue-500/20"></div>
+
+    <!-- Segmented Navigation -->
+    <div class="grid grid-cols-3 gap-1 ios-pill-nav p-1 rounded-[18px]">
+      <button onclick="switchTab('absen')" id="btnTabAbsen" class="tab-active text-xs font-bold py-2 rounded-[14px] transition">
         📸 Absen
       </button>
-      <button onclick="switchTab('monitor')" id="btnTabMonitor" class="text-gray-600 text-xs font-bold py-2.5 rounded-xl transition hover:bg-gray-100">
-        📋 List & WA
+      <button onclick="switchTab('monitor')" id="btnTabMonitor" class="text-gray-600 text-xs font-bold py-2 rounded-[14px] transition">
+        📋 Monitoring
       </button>
-      <button onclick="switchTab('tim')" id="btnTabTim" class="text-gray-600 text-xs font-bold py-2.5 rounded-xl transition hover:bg-gray-100">
-        👥 Kelola Tim
+      <button onclick="switchTab('tim')" id="btnTabTim" class="text-gray-600 text-xs font-bold py-2 rounded-[14px] transition">
+        👥 Tim
       </button>
     </div>
 
-    <!-- Loading Banner -->
-    <div id="statusToast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl text-sm font-semibold text-white shadow-lg bg-gray-900"></div>
+    <!-- Toast -->
+    <div id="statusToast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full text-xs font-bold text-white shadow-xl bg-gray-950/90 backdrop-blur-md"></div>
 
     <!-- ==================== TAB 1: ABSEN ==================== -->
-    <section id="tabAbsen" class="space-y-4">
-      <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 space-y-3.5">
+    <section id="tabAbsen" class="space-y-3.5">
+      <div class="ios-glass rounded-[26px] p-4 space-y-3.5">
         <div class="flex items-center justify-between">
-          <h2 class="text-sm font-bold text-gray-800">Form Absensi Harian</h2>
-          <span class="text-[11px] font-semibold text-red-600 bg-red-50 px-2 py-0.5 rounded-full">Wajib Kamera Langsung</span>
+          <h2 class="text-sm font-bold text-gray-900">Form Absensi Harian</h2>
+          <span class="text-[11px] font-semibold text-gray-600 bg-black/5 px-2.5 py-0.5 rounded-full">GMT+07.00 WIB</span>
         </div>
 
         <!-- Jobdesk -->
         <div>
-          <label class="block text-xs font-semibold text-gray-600 mb-1">Jobdesk</label>
-          <select id="inputJobdesk" onchange="onJobdeskChange()" class="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm font-medium focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none">
+          <label class="block text-[11px] font-semibold text-gray-500 mb-1">Jobdesk</label>
+          <select id="inputJobdesk" onchange="onJobdeskChange()" class="w-full ios-input px-3.5 py-2.5 text-sm font-semibold text-gray-900">
             <option value="ERO">ERO</option>
             <option value="PROMOTOR">PROMOTOR</option>
           </select>
         </div>
 
-        <!-- Nama Utama -->
-        <div>
-          <label class="block text-xs font-semibold text-gray-600 mb-1">Nama</label>
-          <select id="inputNama" class="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm font-medium focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none">
-            <option value="">-- Pilih Nama --</option>
-          </select>
+        <!-- Nama (Bisa Dicari) -->
+        <div class="relative">
+          <label class="block text-[11px] font-semibold text-gray-500 mb-1">Cari & Pilih Nama</label>
+          <input
+            type="text"
+            id="inputNamaSearch"
+            placeholder="Ketik nama untuk mencari..."
+            autocomplete="off"
+            onfocus="openNameDropdown()"
+            oninput="filterNameDropdown()"
+            class="w-full ios-input px-3.5 py-2.5 text-sm font-semibold text-gray-900"
+          />
+          <input type="hidden" id="inputNama" />
+          <div id="nameDropdown" class="hidden absolute left-0 right-0 mt-1.5 max-h-48 overflow-y-auto ios-glass rounded-2xl z-20 p-1.5 shadow-xl"></div>
         </div>
 
-        <!-- Absen Bareng / Tambah Teman -->
-        <div class="bg-gray-50 border border-dashed border-gray-300 rounded-xl p-3 space-y-2">
+        <!-- Absen Bareng -->
+        <div class="rounded-[20px] bg-black/[0.03] border border-dashed border-gray-300 p-3 space-y-2">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold text-gray-700">Absen Bareng Teman?</span>
-            <button type="button" onclick="addFriendRow()" class="text-xs font-bold text-red-600 hover:text-red-700">
+            <span class="text-xs font-semibold text-gray-700">Absen Bareng Teman</span>
+            <button type="button" onclick="addFriendRow()" class="text-xs font-bold text-blue-600 hover:underline">
               + Tambah Teman
             </button>
           </div>
@@ -87,142 +258,292 @@
 
         <!-- Jenis Absen -->
         <div>
-          <label class="block text-xs font-semibold text-gray-600 mb-1.5">Jenis Absen</label>
+          <label class="block text-[11px] font-semibold text-gray-500 mb-1.5">Jenis Absen</label>
           <div class="grid grid-cols-2 gap-2">
-            <button type="button" onclick="selectType('IN')" data-type="IN" class="type-btn border-2 border-red-600 bg-red-50 text-red-700 font-bold text-xs py-2.5 rounded-xl">🟢 IN (Datang)</button>
-            <button type="button" onclick="selectType('BREAK')" data-type="BREAK" class="type-btn border border-gray-200 bg-white text-gray-700 font-bold text-xs py-2.5 rounded-xl">☕ BREAK</button>
-            <button type="button" onclick="selectType('DONE BREAK')" data-type="DONE BREAK" class="type-btn border border-gray-200 bg-white text-gray-700 font-bold text-xs py-2.5 rounded-xl">🔄 DONE BREAK</button>
-            <button type="button" onclick="selectType('OUT')" data-type="OUT" class="type-btn border border-gray-200 bg-white text-gray-700 font-bold text-xs py-2.5 rounded-xl">🔴 OUT (Pulang)</button>
+            <button type="button" onclick="selectType('IN')" data-type="IN" class="type-btn bg-red-500 text-white font-bold text-xs py-2.5 rounded-2xl shadow-sm transition">🟢 IN (Datang)</button>
+            <button type="button" onclick="selectType('BREAK')" data-type="BREAK" class="type-btn bg-white/80 text-gray-800 border border-gray-200 font-bold text-xs py-2.5 rounded-2xl transition">☕ BREAK</button>
+            <button type="button" onclick="selectType('DONE BREAK')" data-type="DONE BREAK" class="type-btn bg-white/80 text-gray-800 border border-gray-200 font-bold text-xs py-2.5 rounded-2xl transition">🔄 DONE BREAK</button>
+            <button type="button" onclick="selectType('OUT')" data-type="OUT" class="type-btn bg-white/80 text-gray-800 border border-gray-200 font-bold text-xs py-2.5 rounded-2xl transition">🔴 OUT (Pulang)</button>
           </div>
-          <button type="button" onclick="submitOffDay()" class="w-full mt-2 py-2 text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl hover:bg-amber-100 transition">
+          <button type="button" onclick="submitOffDay()" class="w-full mt-2 py-2 text-xs font-bold text-amber-800 bg-amber-500/15 border border-amber-500/20 rounded-2xl active:scale-[0.99] transition">
             🏖️ Tandai Off Day (Tanpa Foto)
           </button>
         </div>
 
-        <!-- Kamera Langsung (Anti Galeri) -->
+        <!-- Kamera Langsung (1 Tampilan) -->
         <div class="space-y-2">
           <div class="flex items-center justify-between">
-            <label class="text-xs font-semibold text-gray-600">Foto Bukti Absen (Kamera)</label>
-            <button type="button" onclick="toggleCameraFacing()" class="text-[11px] font-semibold text-blue-600 hover:underline">
-              ⇄ Ganti Kamera
-            </button>
+            <label class="text-[11px] font-semibold text-gray-500">Kamera Langsung (Anti Galeri)</label>
+            <div class="flex items-center gap-3">
+              <button type="button" onclick="toggleCameraFacing()" class="text-[11px] font-semibold text-blue-600">⇄ Ganti</button>
+              <button type="button" onclick="stopCamera()" class="text-[11px] font-semibold text-red-600">⏹ Matikan</button>
+            </div>
           </div>
 
           <div class="camera-box">
-            <video id="video" autoplay playsinline muted class=""></video>
-            <canvas id="previewCanvas" class="hidden"></canvas>
-            <div id="cameraOverlay" class="absolute inset-0 flex flex-col items-center justify-center bg-gray-900/90 text-white p-4 text-center">
-              <p class="text-xs text-gray-300 mb-3">Kamera belum aktif. Pastikan izin kamera diizinkan.</p>
-              <button type="button" onclick="startCamera()" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-4 py-2 rounded-xl">
-                Buka Kamera Sekarang
+            <video id="video" autoplay playsinline muted></video>
+            <canvas id="previewCanvas" class="is-hidden"></canvas>
+            <div id="cameraOverlay" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-gray-950/85 text-white p-4 text-center z-10">
+              <p id="cameraOverlayMsg" class="text-xs text-gray-300 mb-3">Kamera dimatikan untuk menghemat baterai.</p>
+              <button type="button" onclick="startCamera()" class="bg-red-500 hover:bg-red-600 text-white text-xs font-bold px-4 py-2 rounded-full">
+                Aktifkan Kamera
               </button>
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" id="btnCapture" onclick="capturePhoto()" class="bg-gray-900 hover:bg-black text-white font-bold text-xs py-3 rounded-xl">
+          <div class="flex gap-2">
+            <button type="button" id="btnCaptureAndSend" onclick="captureAndSubmit()" class="flex-1 bg-red-500 hover:bg-red-600 disabled:bg-gray-400 text-white font-extrabold text-sm py-3.5 rounded-[18px] shadow-md active:scale-[0.99] transition">
               📷 Ambil Foto
             </button>
-            <button type="button" id="btnRetake" onclick="retakePhoto()" class="hidden bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold text-xs py-3 rounded-xl">
-              ↺ Foto Ulang
+            <button type="button" id="btnRetake" onclick="retakePhoto()" class="hidden bg-gray-200 text-gray-900 font-bold text-xs px-4 rounded-[18px]">
+              ↺ Ulang
             </button>
           </div>
         </div>
 
-        <!-- Submit Button -->
-        <button type="button" id="btnSubmitAbsen" onclick="submitAbsen()" class="w-full bg-red-600 hover:bg-red-700 disabled:bg-gray-400 text-white font-extrabold text-sm py-3.5 rounded-xl shadow-md transition">
-          KIRIM ABSEN & TIMESTAMP
-        </button>
-
-        <!-- Copy WA Cepat setelah Submit -->
-        <button type="button" onclick="copyWhatsAppList()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold text-xs py-3 rounded-xl shadow-sm transition">
-          📋 Copy List ke WhatsApp
+        <!-- Kirim Foto + List ke WhatsApp -->
+        <button type="button" onclick="sendPhotoAndListToWhatsApp()" class="w-full bg-green-500 hover:bg-green-600 text-white font-extrabold text-xs py-3.5 rounded-[18px] shadow-sm active:scale-[0.99] transition">
+          📤 Kirim ke WhatsApp
         </button>
       </div>
     </section>
 
-    <!-- ==================== TAB 2: LIST, MONITORING & WARNING ==================== -->
-    <section id="tabMonitor" class="hidden space-y-4">
-      <!-- Warning Belum Absen -->
-      <div class="bg-white rounded-2xl shadow-sm border border-amber-200 p-4 space-y-3">
+    <!-- ==================== TAB 2: LIST & WARNING ==================== -->
+    <section id="tabMonitor" class="hidden space-y-3.5">
+      <div class="ios-glass rounded-[26px] p-4 space-y-3">
         <div class="flex items-center justify-between">
           <h2 class="text-sm font-bold text-amber-800">⚠️ Warning Belum Absen</h2>
-          <select id="warningFilter" onchange="renderWarnings()" class="text-xs font-semibold border border-amber-300 rounded-lg px-2 py-1 bg-amber-50 text-amber-800 outline-none">
+          <select id="warningFilter" onchange="renderWarnings()" class="text-xs font-semibold ios-input px-2.5 py-1.5 text-amber-900">
             <option value="IN">Belum IN</option>
             <option value="BREAK">Belum BREAK</option>
             <option value="DONE BREAK">Belum DONE BREAK</option>
             <option value="OUT">Belum OUT</option>
           </select>
         </div>
-        <div id="warningList" class="space-y-2 text-xs text-gray-600">
-          Memuat data...
-        </div>
+        <div id="warningList" class="space-y-2 text-xs text-gray-600">Memuat data...</div>
       </div>
 
-      <!-- Preview List WhatsApp -->
-      <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 space-y-3">
+      <div class="ios-glass rounded-[26px] p-4 space-y-3">
         <div class="flex items-center justify-between">
-          <h2 class="text-sm font-bold text-gray-800">Preview List WhatsApp</h2>
-          <button onclick="copyWhatsAppList()" class="bg-green-600 hover:bg-green-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg">
-            📋 Copy List
+          <div>
+            <h2 class="text-sm font-bold text-gray-900">List WhatsApp (Terkunci)</h2>
+            <p class="text-[10px] text-gray-500">Format tidak bisa diubah manual</p>
+          </div>
+          <button onclick="sendPhotoAndListToWhatsApp()" class="bg-green-500 hover:bg-green-600 text-white text-xs font-bold px-3.5 py-2 rounded-full">
+            📤 Kirim ke WA
           </button>
         </div>
-        <textarea id="waPreview" readonly rows="13" class="w-full font-mono text-xs bg-gray-50 border border-gray-200 rounded-xl p-3 text-gray-800 outline-none"></textarea>
+        <div id="waLockedPreview" class="w-full font-mono text-[11px] whitespace-pre-wrap bg-black/[0.04] border border-gray-200/80 rounded-[18px] p-3.5 text-gray-900 select-all"></div>
       </div>
     </section>
 
     <!-- ==================== TAB 3: KELOLA TIM ==================== -->
-    <section id="tabTim" class="hidden space-y-4">
-      <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 space-y-3">
-        <h2 id="formTimTitle" class="text-sm font-bold text-gray-800">Tambah Data Tim</h2>
+    <section id="tabTim" class="hidden space-y-3.5">
+      <div class="ios-glass rounded-[26px] p-4 space-y-3">
+        <h2 id="formTimTitle" class="text-sm font-bold text-gray-900">Tambah Data Tim</h2>
         <input type="hidden" id="editMemberId" />
         <div class="grid grid-cols-2 gap-2.5">
           <div class="col-span-2">
-            <label class="block text-[11px] font-semibold text-gray-600 mb-1">Nama Lengkap / Panggilan</label>
-            <input type="text" id="teamNama" placeholder="Contoh: Saiful" class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-red-500" />
+            <label class="block text-[11px] font-semibold text-gray-500 mb-1">Nama</label>
+            <input type="text" id="teamNama" placeholder="Contoh: Saiful" class="w-full ios-input px-3.5 py-2 text-sm" />
           </div>
           <div>
-            <label class="block text-[11px] font-semibold text-gray-600 mb-1">Jobdesk</label>
-            <select id="teamJobdesk" onchange="toggleBrandField()" class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-red-500">
+            <label class="block text-[11px] font-semibold text-gray-500 mb-1">Jobdesk</label>
+            <select id="teamJobdesk" onchange="toggleBrandField()" class="w-full ios-input px-3 py-2 text-sm">
               <option value="ERO">ERO</option>
               <option value="PROMOTOR">PROMOTOR</option>
             </select>
           </div>
           <div id="brandWrapper" class="hidden">
-            <label class="block text-[11px] font-semibold text-gray-600 mb-1">Brand (Khusus Promotor)</label>
-            <input type="text" id="teamBrand" placeholder="Contoh: Samsung" class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-red-500" />
+            <label class="block text-[11px] font-semibold text-gray-500 mb-1">Brand</label>
+            <input type="text" id="teamBrand" placeholder="Contoh: Samsung" class="w-full ios-input px-3 py-2 text-sm" />
           </div>
           <div class="col-span-2">
-            <label class="block text-[11px] font-semibold text-gray-600 mb-1">Nomor WhatsApp (Awali 62 / 08)</label>
-            <input type="tel" id="teamPhone" placeholder="Contoh: 081234567890" class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-red-500" />
+            <label class="block text-[11px] font-semibold text-gray-500 mb-1">Nomor WhatsApp</label>
+            <input type="tel" id="teamPhone" placeholder="Contoh: 081234567890" class="w-full ios-input px-3 py-2 text-sm" />
           </div>
         </div>
         <div class="flex gap-2">
-          <button type="button" onclick="saveMember()" class="flex-1 bg-red-600 hover:bg-red-700 text-white text-xs font-bold py-2.5 rounded-xl">
-            Simpan Data Tim
-          </button>
-          <button type="button" id="btnCancelEdit" onclick="resetTeamForm()" class="hidden bg-gray-200 text-gray-700 text-xs font-bold px-4 rounded-xl">
-            Batal
-          </button>
+          <button type="button" onclick="saveMember()" class="flex-1 bg-red-500 hover:bg-red-600 text-white text-xs font-bold py-2.5 rounded-2xl">Simpan Data Tim</button>
+          <button type="button" id="btnCancelEdit" onclick="resetTeamForm()" class="hidden bg-gray-200 text-gray-800 text-xs font-bold px-4 rounded-2xl">Batal</button>
         </div>
       </div>
 
-      <!-- Daftar Tim -->
-      <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 space-y-2.5">
-        <h2 class="text-sm font-bold text-gray-800">Daftar Anggota Tim</h2>
-        <div id="teamListContainer" class="divide-y divide-gray-100"></div>
+      <div class="ios-glass rounded-[26px] p-4 space-y-2">
+        <h2 class="text-sm font-bold text-gray-900">Daftar Anggota Tim</h2>
+        <div id="teamListContainer" class="divide-y divide-gray-200/70"></div>
       </div>
     </section>
 
   </main>
 
-  <script>
-    // =========================================================================
-    // KONFIGURASI: Ganti dengan URL Web App Google Apps Script lu!
-    // =========================================================================
-    const SCRIPT_URL = "https://script.google.com/macros/s/GANTI_DENGAN_URL_APPS_SCRIPT_LU/exec";
+  <!-- ==================== MODAL SETTING ==================== -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+    <div class="ios-glass w-full max-w-lg rounded-[28px] p-4 space-y-3.5 max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-extrabold text-gray-950">Pengaturan Aplikasi</h3>
+          <p id="syncStatusText" class="text-[11px] text-gray-500">Status sinkronisasi</p>
+        </div>
+        <button onclick="closeSettingsModal()" class="h-8 w-8 rounded-full bg-black/10 text-gray-800 font-bold text-xs">✕</button>
+      </div>
 
-    // Default tim jika belum terhubung / pertama kali buka
+      <div>
+        <label class="block text-[11px] font-semibold text-gray-600 mb-1">Link Google Apps Script (Web App URL)</label>
+        <input id="settingScriptUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full ios-input px-3 py-2.5 text-xs" />
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-semibold text-gray-600 mb-1">Link Share ke Tim</label>
+        <div class="flex gap-2">
+          <input id="settingShareLink" type="text" readonly class="flex-1 ios-input px-3 py-2.5 text-xs text-gray-700" />
+          <button onclick="copyShareLink()" class="bg-gray-950 text-white text-xs font-bold px-3.5 rounded-2xl shrink-0">Copy</button>
+        </div>
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <label class="text-[11px] font-semibold text-gray-600">Code.gs (Backup Google Sheets)</label>
+          <button onclick="copyCodeGs()" class="bg-blue-600 text-white text-[11px] font-bold px-3 py-1 rounded-full">📋 Copy Code.gs</button>
+        </div>
+        <textarea id="codeGsBox" readonly rows="8" class="w-full font-mono text-[10px] bg-gray-950 text-green-300 rounded-2xl p-3 outline-none"></textarea>
+      </div>
+
+      <div class="flex gap-2 pt-1">
+        <button onclick="saveSettings()" class="flex-1 bg-red-500 hover:bg-red-600 text-white text-xs font-extrabold py-3 rounded-2xl">
+          Simpan Pengaturan
+        </button>
+        <button onclick="closeSettingsModal()" class="bg-gray-200 text-gray-800 text-xs font-bold px-4 rounded-2xl">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL PASSWORD (iOS 27 STYLE) ==================== -->
+  <div id="passcodeModal" class="hidden fixed inset-0 z-[60] ios-pass-overlay flex items-center justify-center p-5">
+    <div id="passcodeCard" class="ios-pass-card w-full max-w-[300px] rounded-[34px] p-6 text-center space-y-5">
+      <div class="space-y-1.5">
+        <div id="passcodeIcon" class="mx-auto h-12 w-12 rounded-2xl bg-black/[0.06] flex items-center justify-center text-2xl transition-transform duration-200">
+          🔒
+        </div>
+        <h3 id="passcodeTitle" class="text-[17px] font-extrabold tracking-tight text-gray-950">Masukkan Password</h3>
+        <p id="passcodeSubtitle" class="text-[11px] font-medium text-gray-500">Masukkan 4 digit kode untuk membuka</p>
+      </div>
+
+      <!-- 4 Passcode Dots -->
+      <div id="passcodeDots" class="flex items-center justify-center gap-4 py-1">
+        <span class="pass-dot"></span>
+        <span class="pass-dot"></span>
+        <span class="pass-dot"></span>
+        <span class="pass-dot"></span>
+      </div>
+
+      <!-- iOS Keypad -->
+      <div class="grid grid-cols-3 gap-3 justify-items-center pt-1">
+        <button type="button" onclick="pressPassKey('1')" class="ios-key h-14 w-14 rounded-full text-xl font-semibold text-gray-950 flex items-center justify-center">1</button>
+        <button type="button" onclick="pressPassKey('2')" class="ios-key h-14 w-14 rounded-full text-xl font-semibold text-gray-950 flex items-center justify-center">2</button>
+        <button type="button" onclick="pressPassKey('3')" class="ios-key h-14 w-14 rounded-full text-xl font-semibold text-gray-950 flex items-center justify-center">3</button>
+        <button type="button" onclick="pressPassKey('4')" class="ios-key h-14 w-14 rounded-full text-xl font-semibold text-gray-950 flex items-center justify-center">4</button>
+        <button type="button" onclick="pressPassKey('5')" class="ios-key h-14 w-14 rounded-full text-xl font-semibold text-gray-950 flex items-center justify-center">5</button>
+        <button type="button" onclick="pressPassKey('6')" class="ios-key h-14 w-14 rounded-full text-xl font-semibold text-gray-950 flex items-center justify-center">6</button>
+        <button type="button" onclick="pressPassKey('7')" class="ios-key h-14 w-14 rounded-full text-xl font-semibold text-gray-950 flex items-center justify-center">7</button>
+        <button type="button" onclick="pressPassKey('8')" class="ios-key h-14 w-14 rounded-full text-xl font-semibold text-gray-950 flex items-center justify-center">8</button>
+        <button type="button" onclick="pressPassKey('9')" class="ios-key h-14 w-14 rounded-full text-xl font-semibold text-gray-950 flex items-center justify-center">9</button>
+        <button type="button" onclick="closePasscodeModal()" class="h-14 w-14 rounded-full text-xs font-bold text-gray-600 hover:bg-black/5 active:scale-95 transition flex items-center justify-center">Batal</button>
+        <button type="button" onclick="pressPassKey('0')" class="ios-key h-14 w-14 rounded-full text-xl font-semibold text-gray-950 flex items-center justify-center">0</button>
+        <button type="button" onclick="deletePassKey()" class="h-14 w-14 rounded-full text-lg font-bold text-gray-700 hover:bg-black/5 active:scale-95 transition flex items-center justify-center">⌫</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/GANTI_DENGAN_URL_APPS_SCRIPT_LU/exec";
+    const CODE_GS_TEMPLATE = `// ============================================================================
+// ABSEN ERA 1 - Google Apps Script (Code.gs)
+// ============================================================================
+const SHEET_ABSEN = "ABSEN";
+const SHEET_TIM = "TIM";
+
+function doGet(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const dateKey = (e && e.parameter && e.parameter.dateKey) ||
+    Utilities.formatDate(new Date(), "Asia/Jakarta", "yyyy-MM-dd");
+
+  const timSheet = getOrCreateSheet(ss, SHEET_TIM, ["ID", "Nama", "Jobdesk", "Brand", "Phone"]);
+  const timRows = timSheet.getDataRange().getValues().slice(1);
+  const team = timRows.filter(r => r[1]).map(r => ({
+    id: String(r[0]), nama: String(r[1]), jobdesk: String(r[2]), brand: String(r[3]), phone: String(r[4])
+  }));
+
+  const absenSheet = getOrCreateSheet(ss, SHEET_ABSEN, [
+    "Tanggal", "Nama", "Jobdesk", "Brand", "IN", "BREAK", "DONE BREAK", "OUT", "OffDay", "PhotoURL"
+  ]);
+  const absenRows = absenSheet.getDataRange().getValues().slice(1);
+  const absen = absenRows
+    .filter(r => String(r[0]) === dateKey)
+    .map(r => ({
+      nama: String(r[1]), jobdesk: String(r[2]), brand: String(r[3]),
+      in: String(r[4]), break: String(r[5]), doneBreak: String(r[6]), out: String(r[7]),
+      offDay: String(r[8]) === "TRUE", photoUrl: String(r[9] || "")
+    }));
+
+  return ContentService.createTextOutput(JSON.stringify({ team, absen }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  const data = JSON.parse(e.postData.contents);
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  if (data.action === "saveTeam") {
+    const sh = getOrCreateSheet(ss, SHEET_TIM, ["ID", "Nama", "Jobdesk", "Brand", "Phone"]);
+    sh.clearContents();
+    sh.appendRow(["ID", "Nama", "Jobdesk", "Brand", "Phone"]);
+    (data.team || []).forEach(m => sh.appendRow([m.id, m.nama, m.jobdesk, m.brand || "", m.phone || ""]));
+  }
+
+  if (data.action === "submitAbsen" || data.action === "setOffDay") {
+    const sh = getOrCreateSheet(ss, SHEET_ABSEN, [
+      "Tanggal", "Nama", "Jobdesk", "Brand", "IN", "BREAK", "DONE BREAK", "OUT", "OffDay", "PhotoURL"
+    ]);
+    const rows = sh.getDataRange().getValues();
+    const records = data.records || [];
+
+    records.forEach(rec => {
+      let foundIdx = -1;
+      for (let i = 1; i < rows.length; i++) {
+        if (String(rows[i][0]) === data.dateKey && String(rows[i][1]) === rec.nama) {
+          foundIdx = i + 1;
+          break;
+        }
+      }
+      const rowData = [
+        data.dateKey, rec.nama, rec.jobdesk, rec.brand || "",
+        rec.in || "", rec.break || "", rec.doneBreak || "", rec.out || "",
+        rec.offDay ? "TRUE" : "FALSE", rec.photoUrl || ""
+      ];
+      if (foundIdx > 0) {
+        sh.getRange(foundIdx, 1, 1, 10).setValues([rowData]);
+      } else {
+        sh.appendRow(rowData);
+      }
+    });
+  }
+
+  return ContentService.createTextOutput(JSON.stringify({ status: "ok" }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function getOrCreateSheet(ss, name, headers) {
+  let sh = ss.getSheetByName(name);
+  if (!sh) {
+    sh = ss.insertSheet(name);
+    sh.appendRow(headers);
+  }
+  return sh;
+}`;
+
     const DEFAULT_TEAM = [
       { id: "m1", nama: "Saiful", jobdesk: "ERO", brand: "", phone: "6281200000001" },
       { id: "m2", nama: "Fanita", jobdesk: "ERO", brand: "", phone: "6281200000002" },
@@ -232,37 +553,245 @@
       { id: "m6", nama: "Ryius", jobdesk: "PROMOTOR", brand: "oppo", phone: "6281200000006" }
     ];
 
+    let SCRIPT_URL = localStorage.getItem("era1_script_url") || DEFAULT_SCRIPT_URL;
     let teamData = JSON.parse(localStorage.getItem("era1_team")) || DEFAULT_TEAM;
     let absenData = JSON.parse(localStorage.getItem("era1_absen_" + getTodayKey())) || [];
     let selectedType = "IN";
     let currentStream = null;
     let facingMode = "user";
-    let capturedImageBase64 = "";
+    let isSyncing = false;
+    let deferredInstallPrompt = null;
+    let lastPhotoBlob = null;
 
     // =========================================================================
-    // UTILITAS WAKTU & TANGGAL
+    // PWA INSTALL & SHARE
     // =========================================================================
-    function getTodayKey() {
-      const now = new Date();
-      return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+    function initPWA() {
+      const shareUrl = window.location.href;
+      document.getElementById("settingShareLink").value = shareUrl;
+      document.getElementById("settingScriptUrl").value = SCRIPT_URL;
+      document.getElementById("codeGsBox").value = CODE_GS_TEMPLATE;
+
+      const manifest = {
+        name: "ABSEN ERA 1",
+        short_name: "Absen Era 1",
+        start_url: shareUrl,
+        display: "standalone",
+        background_color: "#f2f2f7",
+        theme_color: "#f2f2f7",
+        icons: [{
+          src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%23ff3b30'/%3E%3Ctext x='96' y='118' font-size='78' text-anchor='middle' fill='white' font-family='Arial,sans-serif' font-weight='bold'%3EE1%3C/text%3E%3C/svg%3E",
+          sizes: "192x192",
+          type: "image/svg+xml"
+        }]
+      };
+      const link = document.createElement("link");
+      link.rel = "manifest";
+      link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" }));
+      document.head.appendChild(link);
+
+      if ("serviceWorker" in navigator && window.isSecureContext) {
+        const sw = new Blob([`
+          self.addEventListener("install", e => self.skipWaiting());
+          self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
+          self.addEventListener("fetch", () => {});
+        `], { type: "application/javascript" });
+        navigator.serviceWorker.register(URL.createObjectURL(sw)).catch(() => {});
+      }
     }
 
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+
+    async function installApp() {
+      const guide = document.getElementById("installGuideBox");
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        if (choice.outcome === "accepted") {
+          guide.classList.add("hidden");
+          showToast("✅ Aplikasi sedang diinstal!");
+        }
+        return;
+      }
+      const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      guide.classList.remove("hidden");
+      guide.innerHTML = isIOS
+        ? "<b>Install di iPhone/Safari:</b> Tap tombol <b>Share</b> (kotak panah atas) lalu pilih <b>Add to Home Screen</b>."
+        : "<b>Install di Android/Chrome:</b> Tap menu <b>⋮</b> lalu pilih <b>Install app</b> / <b>Add to Home screen</b> (wajib HTTPS).";
+    }
+
+    // =========================================================================
+    // iOS 27 ANIMATED PASSCODE MODAL (Password: 1222)
+    // =========================================================================
+    const APP_PASSWORD = "1222";
+    let enteredPass = "";
+    let passSuccessCallback = null;
+    let isPassChecking = false;
+
+    function requestPassword(title, subtitle, onSuccess) {
+      enteredPass = "";
+      isPassChecking = false;
+      passSuccessCallback = onSuccess;
+
+      document.getElementById("passcodeTitle").textContent = title;
+      document.getElementById("passcodeSubtitle").textContent = subtitle;
+      document.getElementById("passcodeIcon").textContent = "🔒";
+      updatePassDots();
+
+      const modal = document.getElementById("passcodeModal");
+      const card = document.getElementById("passcodeCard");
+      modal.classList.remove("hidden", "is-closing");
+      card.classList.remove("is-closing", "is-shake");
+      void card.offsetWidth; // trigger reflow for smooth spring animation
+      modal.classList.add("is-opening");
+      card.classList.add("is-opening");
+    }
+
+    function closePasscodeModal() {
+      const modal = document.getElementById("passcodeModal");
+      const card = document.getElementById("passcodeCard");
+      if (modal.classList.contains("hidden")) return;
+      modal.classList.remove("is-opening");
+      card.classList.remove("is-opening", "is-shake");
+      modal.classList.add("is-closing");
+      card.classList.add("is-closing");
+      setTimeout(() => {
+        modal.classList.add("hidden");
+        modal.classList.remove("is-closing");
+        card.classList.remove("is-closing");
+        enteredPass = "";
+        isPassChecking = false;
+        passSuccessCallback = null;
+      }, 210);
+    }
+
+    function updatePassDots(state = "") {
+      const dots = document.querySelectorAll("#passcodeDots .pass-dot");
+      dots.forEach((dot, idx) => {
+        dot.className = "pass-dot";
+        if (state === "error") {
+          dot.classList.add("filled", "error");
+        } else if (state === "success") {
+          dot.classList.add("filled", "success");
+        } else if (idx < enteredPass.length) {
+          dot.classList.add("filled");
+        }
+      });
+    }
+
+    function pressPassKey(digit) {
+      if (isPassChecking || enteredPass.length >= 4) return;
+      enteredPass += digit;
+      updatePassDots();
+
+      if (enteredPass.length === 4) {
+        isPassChecking = true;
+        if (enteredPass === APP_PASSWORD) {
+          document.getElementById("passcodeIcon").textContent = "🔓";
+          updatePassDots("success");
+          const cb = passSuccessCallback;
+          setTimeout(() => {
+            closePasscodeModal();
+            if (typeof cb === "function") cb();
+          }, 260);
+        } else {
+          updatePassDots("error");
+          const card = document.getElementById("passcodeCard");
+          card.classList.remove("is-opening", "is-shake");
+          void card.offsetWidth;
+          card.classList.add("is-shake");
+          if (navigator.vibrate) navigator.vibrate([45, 35, 45]);
+          document.getElementById("passcodeSubtitle").textContent = "Password salah, coba lagi";
+          setTimeout(() => {
+            enteredPass = "";
+            isPassChecking = false;
+            updatePassDots();
+          }, 480);
+        }
+      }
+    }
+
+    function deletePassKey() {
+      if (isPassChecking || !enteredPass.length) return;
+      enteredPass = enteredPass.slice(0, -1);
+      updatePassDots();
+    }
+
+    // Keyboard support for desktop/laptop testing
+    document.addEventListener("keydown", (e) => {
+      const modal = document.getElementById("passcodeModal");
+      if (!modal || modal.classList.contains("hidden")) return;
+      if (e.key >= "0" && e.key <= "9") pressPassKey(e.key);
+      else if (e.key === "Backspace") deletePassKey();
+      else if (e.key === "Escape") closePasscodeModal();
+    });
+
+    function openSettingsModal() {
+      requestPassword("Pengaturan Aplikasi", "Masukkan 4 digit password", () => {
+        document.getElementById("settingScriptUrl").value = SCRIPT_URL;
+        document.getElementById("settingShareLink").value = window.location.href;
+        document.getElementById("settingsModal").classList.remove("hidden");
+      });
+    }
+
+    function closeSettingsModal() {
+      document.getElementById("settingsModal").classList.add("hidden");
+    }
+
+    function saveSettings() {
+      const val = document.getElementById("settingScriptUrl").value.trim();
+      SCRIPT_URL = val || DEFAULT_SCRIPT_URL;
+      localStorage.setItem("era1_script_url", SCRIPT_URL);
+      closeSettingsModal();
+      showToast("✅ Pengaturan disimpan!");
+      syncAllData(true);
+    }
+
+    async function copyShareLink() {
+      const url = window.location.href;
+      try { await navigator.clipboard.writeText(url); } catch {
+        const inp = document.getElementById("settingShareLink"); inp.select(); document.execCommand("copy");
+      }
+      showToast("🔗 Link share tersalin!");
+    }
+
+    async function copyCodeGs() {
+      try { await navigator.clipboard.writeText(CODE_GS_TEMPLATE); } catch {
+        const box = document.getElementById("codeGsBox"); box.select(); document.execCommand("copy");
+      }
+      showToast("📋 Code.gs tersalin!");
+    }
+
+    // =========================================================================
+    // WAKTU WIB (GMT+07.00)
+    // =========================================================================
+    function getWIBParts() {
+      const fmt = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Jakarta",
+        year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+      });
+      const map = {};
+      fmt.formatToParts(new Date()).forEach(p => { map[p.type] = p.value; });
+      if (map.hour === "24") map.hour = "00";
+      return map;
+    }
+    function getTodayKey() { const p = getWIBParts(); return `${p.year}-${p.month}-${p.day}`; }
     function getFormattedDateID() {
       const months = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
-      const now = new Date();
-      return `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+      const p = getWIBParts();
+      return `${parseInt(p.day, 10)} ${months[parseInt(p.month, 10) - 1] || p.month} ${p.year}`;
     }
-
-    function getShortTime() {
-      const now = new Date();
-      return `${String(now.getHours()).padStart(2,'0')}.${String(now.getMinutes()).padStart(2,'0')}`;
-    }
+    function getShortTime() { const p = getWIBParts(); return `${p.hour}.${p.minute}`; }
 
     function updateClock() {
-      const now = new Date();
-      document.getElementById("liveClock").textContent =
-        `${String(now.getHours()).padStart(2,'0')}.${String(now.getMinutes()).padStart(2,'0')}.${String(now.getSeconds()).padStart(2,'0')}`;
-      document.getElementById("headerDate").textContent = getFormattedDateID();
+      const p = getWIBParts();
+      document.getElementById("liveClock").textContent = `${p.hour}.${p.minute}.${p.second}`;
+      document.getElementById("headerDate").textContent = `${getFormattedDateID()} • GMT+07.00 WIB`;
     }
     setInterval(updateClock, 1000);
     updateClock();
@@ -270,9 +799,9 @@
     function showToast(msg, isError = false) {
       const el = document.getElementById("statusToast");
       el.textContent = msg;
-      el.className = `fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl text-xs font-bold text-white shadow-lg ${isError ? 'bg-red-700' : 'bg-gray-900'}`;
+      el.className = `fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full text-xs font-bold text-white shadow-xl ${isError ? 'bg-red-600' : 'bg-gray-950/90'}`;
       el.classList.remove("hidden");
-      setTimeout(() => el.classList.add("hidden"), 3000);
+      setTimeout(() => el.classList.add("hidden"), 3200);
     }
 
     function formatWaNumber(phone) {
@@ -282,33 +811,45 @@
     }
 
     // =========================================================================
-    // NAVIGASI TAB
+    // NAVIGASI TAB & LIFECYCLE KAMERA (MATI OTOMATIS SAAT DITUTUP)
     // =========================================================================
     function switchTab(tab) {
-      ["absen", "monitor", "tim"].forEach(t => {
-        document.getElementById("tab" + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle("hidden", t !== tab);
-        const btn = document.getElementById("btnTab" + t.charAt(0).toUpperCase() + t.slice(1));
-        if (t === tab) {
-          btn.className = "tab-active text-xs font-bold py-2.5 rounded-xl transition";
-        } else {
-          btn.className = "text-gray-600 text-xs font-bold py-2.5 rounded-xl transition hover:bg-gray-100";
-        }
-      });
-      if (tab === "monitor") {
-        renderWhatsAppPreview();
-        renderWarnings();
-      }
       if (tab === "tim") {
-        renderTeamList();
+        requestPassword("Akses Tab Tim", "Masukkan 4 digit password", () => applyTabSwitch("tim"));
+        return;
       }
+      applyTabSwitch(tab);
     }
 
-    // =========================================================================
-    // KAMERA LANGSUNG & WATERMARK TIMESTAMP
-    // =========================================================================
+    function applyTabSwitch(tab) {
+      ["absen", "monitor", "tim"].forEach(t => {
+        const cap = t.charAt(0).toUpperCase() + t.slice(1);
+        document.getElementById("tab" + cap).classList.toggle("hidden", t !== tab);
+        const btn = document.getElementById("btnTab" + cap);
+        btn.className = t === tab
+          ? "tab-active text-xs font-bold py-2 rounded-[14px] transition"
+          : "text-gray-600 text-xs font-bold py-2 rounded-[14px] transition";
+      });
+      if (tab === "absen") {
+        startCamera();
+      } else {
+        stopCamera();
+      }
+      if (tab === "monitor") { syncAllData(false); renderWhatsAppPreview(); renderWarnings(); }
+      if (tab === "tim") { syncAllData(false); renderTeamList(); }
+    }
+
     async function startCamera() {
       const video = document.getElementById("video");
+      const canvas = document.getElementById("previewCanvas");
       const overlay = document.getElementById("cameraOverlay");
+      const overlayMsg = document.getElementById("cameraOverlayMsg");
+
+      if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        overlay.classList.remove("hidden");
+        overlayMsg.textContent = "Kamera wajib dibuka lewat HTTPS.";
+        return;
+      }
       if (currentStream) {
         currentStream.getTracks().forEach(t => t.stop());
       }
@@ -318,81 +859,106 @@
           audio: false
         });
         video.srcObject = currentStream;
+        video.classList.remove("is-hidden");
+        canvas.classList.add("is-hidden");
+        document.getElementById("btnRetake").classList.add("hidden");
         overlay.classList.add("hidden");
-      } catch (err) {
+      } catch {
         overlay.classList.remove("hidden");
-        showToast("Gagal akses kamera. Izinkan kamera di browser!", true);
+        overlayMsg.textContent = "Izinkan akses kamera di browser untuk absen.";
       }
     }
+
+    function stopCamera() {
+      if (currentStream) {
+        currentStream.getTracks().forEach(t => t.stop());
+        currentStream = null;
+      }
+      const video = document.getElementById("video");
+      video.srcObject = null;
+      const overlay = document.getElementById("cameraOverlay");
+      document.getElementById("cameraOverlayMsg").textContent = "Kamera dimatikan agar HP tidak panas.";
+      overlay.classList.remove("hidden");
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        stopCamera();
+      } else {
+        syncAllData(false);
+        if (!document.getElementById("tabAbsen").classList.contains("hidden")) {
+          startCamera();
+        }
+      }
+    });
+    window.addEventListener("pagehide", stopCamera);
+    window.addEventListener("beforeunload", stopCamera);
 
     function toggleCameraFacing() {
       facingMode = facingMode === "user" ? "environment" : "user";
       startCamera();
     }
 
-    function capturePhoto() {
-      const video = document.getElementById("video");
-      const canvas = document.getElementById("previewCanvas");
-      if (!currentStream) {
-        showToast("Buka kamera dulu ya!", true);
-        return;
-      }
-      const w = video.videoWidth || 640;
-      const h = video.videoHeight || 480;
-      canvas.width = w;
-      canvas.height = h;
-      const ctx = canvas.getContext("2d");
-
-      // Mirror jika kamera depan
-      if (facingMode === "user") {
-        ctx.translate(w, 0);
-        ctx.scale(-1, 1);
-      }
-      ctx.drawImage(video, 0, 0, w, h);
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-
-      // Stamp Timestamp di atas foto
-      const namaUtama = document.getElementById("inputNama").value || "Belum pilih nama";
-      const teman = getSelectedFriends();
-      const allNames = [namaUtama, ...teman].filter(Boolean).join(", ");
-      const stampText = `${getFormattedDateID()} • ${getShortTime()} WIB`;
-      const infoText = `ABSEN ERA 1 | ${selectedType} | ${allNames}`;
-
-      ctx.fillStyle = "rgba(0, 0, 0, 0.65)";
-      ctx.fillRect(0, h - 68, w, 68);
-      ctx.fillStyle = "#facc15";
-      ctx.font = `bold ${Math.max(16, Math.round(w * 0.032))}px monospace`;
-      ctx.fillText(stampText, 16, h - 38);
-      ctx.fillStyle = "#ffffff";
-      ctx.font = `600 ${Math.max(13, Math.round(w * 0.025))}px sans-serif`;
-      ctx.fillText(infoText, 16, h - 14);
-
-      capturedImageBase64 = canvas.toDataURL("image/jpeg", 0.75);
-      video.classList.add("hidden");
-      canvas.classList.remove("hidden");
-      document.getElementById("btnRetake").classList.remove("hidden");
-      showToast("Foto berhasil diambil dengan timestamp!");
-    }
-
     function retakePhoto() {
-      capturedImageBase64 = "";
-      document.getElementById("video").classList.remove("hidden");
-      document.getElementById("previewCanvas").classList.add("hidden");
+      document.getElementById("video").classList.remove("is-hidden");
+      document.getElementById("previewCanvas").classList.add("is-hidden");
       document.getElementById("btnRetake").classList.add("hidden");
     }
 
     // =========================================================================
-    // FORM ABSEN & TAMBAH TEMAN (ABSEN BARENG)
+    // SEARCHABLE NAMA & ABSEN BARENG
     // =========================================================================
     function onJobdeskChange() {
       const jd = document.getElementById("inputJobdesk").value;
-      const select = document.getElementById("inputNama");
-      select.innerHTML = `<option value="">-- Pilih Nama --</option>`;
-      teamData.filter(m => m.jobdesk === jd).forEach(m => {
-        const label = m.brand ? `${m.nama} (${m.brand})` : m.nama;
-        select.innerHTML += `<option value="${m.nama}">${label}</option>`;
-      });
+      const list = teamData.filter(m => m.jobdesk === jd);
+      const currentVal = document.getElementById("inputNama").value;
+      if (!list.some(m => m.nama === currentVal)) {
+        document.getElementById("inputNama").value = "";
+        document.getElementById("inputNamaSearch").value = "";
+      }
+      renderNameDropdown(list, "");
     }
+
+    function openNameDropdown() {
+      const jd = document.getElementById("inputJobdesk").value;
+      const q = document.getElementById("inputNamaSearch").value.toLowerCase();
+      renderNameDropdown(teamData.filter(m => m.jobdesk === jd), q);
+      document.getElementById("nameDropdown").classList.remove("hidden");
+    }
+
+    function filterNameDropdown() {
+      const jd = document.getElementById("inputJobdesk").value;
+      const q = document.getElementById("inputNamaSearch").value.toLowerCase();
+      const filtered = teamData.filter(m =>
+        m.jobdesk === jd && (m.nama.toLowerCase().includes(q) || (m.brand || "").toLowerCase().includes(q))
+      );
+      renderNameDropdown(filtered, q);
+      document.getElementById("nameDropdown").classList.remove("hidden");
+    }
+
+    function renderNameDropdown(list, q) {
+      const dd = document.getElementById("nameDropdown");
+      if (!list.length) {
+        dd.innerHTML = `<div class="px-3 py-2 text-xs text-gray-400">Nama tidak ditemukan</div>`;
+        return;
+      }
+      dd.innerHTML = list.map(m => {
+        const label = m.brand ? `${m.nama} (${m.brand})` : m.nama;
+        return `<button type="button" onclick="selectName('${m.nama.replace(/'/g, "\'")}','${label.replace(/'/g, "\'")}')" class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-gray-900 hover:bg-blue-500/10 transition">${label}</button>`;
+      }).join("");
+    }
+
+    function selectName(nama, label) {
+      document.getElementById("inputNama").value = nama;
+      document.getElementById("inputNamaSearch").value = label;
+      document.getElementById("nameDropdown").classList.add("hidden");
+    }
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest("#inputNamaSearch") && !e.target.closest("#nameDropdown")) {
+        document.getElementById("nameDropdown").classList.add("hidden");
+      }
+    });
 
     function addFriendRow() {
       const container = document.getElementById("friendsContainer");
@@ -405,11 +971,11 @@
       div.id = id;
       div.className = "flex items-center gap-2";
       div.innerHTML = `
-        <select class="friend-select flex-1 rounded-lg border border-gray-300 bg-white px-2.5 py-2 text-xs font-medium outline-none">
+        <select class="friend-select flex-1 ios-input px-3 py-2 text-xs font-medium">
           <option value="">-- Pilih Teman --</option>
           ${options}
         </select>
-        <button type="button" onclick="document.getElementById('${id}').remove()" class="text-red-500 font-bold text-xs px-2 py-1 hover:bg-red-50 rounded-lg">✕</button>
+        <button type="button" onclick="document.getElementById('${id}').remove()" class="text-red-500 font-bold text-xs px-2 py-1">✕</button>
       `;
       container.appendChild(div);
     }
@@ -423,11 +989,9 @@
     function selectType(type) {
       selectedType = type;
       document.querySelectorAll(".type-btn").forEach(btn => {
-        if (btn.dataset.type === type) {
-          btn.className = "type-btn border-2 border-red-600 bg-red-50 text-red-700 font-bold text-xs py-2.5 rounded-xl";
-        } else {
-          btn.className = "type-btn border border-gray-200 bg-white text-gray-700 font-bold text-xs py-2.5 rounded-xl";
-        }
+        btn.className = btn.dataset.type === type
+          ? "type-btn bg-red-500 text-white font-bold text-xs py-2.5 rounded-2xl shadow-sm transition"
+          : "type-btn bg-white/80 text-gray-800 border border-gray-200 font-bold text-xs py-2.5 rounded-2xl transition";
       });
     }
 
@@ -435,36 +999,62 @@
       let rec = absenData.find(r => r.nama === nama);
       if (!rec) {
         const member = teamData.find(m => m.nama === nama) || { jobdesk: "ERO", brand: "" };
-        rec = {
-          nama: nama,
-          jobdesk: member.jobdesk,
-          brand: member.brand || "",
-          in: "",
-          break: "",
-          doneBreak: "",
-          out: "",
-          offDay: false,
-          timestamp: Date.now()
-        };
+        rec = { nama: nama, jobdesk: member.jobdesk, brand: member.brand || "", in: "", break: "", doneBreak: "", out: "", offDay: false, photoUrl: "" };
         absenData.push(rec);
       }
       return rec;
     }
 
-    async function submitAbsen() {
+    // =========================================================================
+    // AMBIL FOTO + TIMESTAMP WIB + KIRIM
+    // =========================================================================
+    async function captureAndSubmit() {
       const namaUtama = document.getElementById("inputNama").value;
       if (!namaUtama) return showToast("Pilih nama dulu ya!", true);
-      if (!capturedImageBase64) return showToast("Wajib ambil foto kamera dulu!", true);
+      if (!currentStream) {
+        startCamera();
+        return showToast("Aktifkan kamera dulu ya!", true);
+      }
+
+      const video = document.getElementById("video");
+      const canvas = document.getElementById("previewCanvas");
+      const btn = document.getElementById("btnCaptureAndSend");
+
+      const w = video.videoWidth || 640;
+      const h = video.videoHeight || 480;
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+
+      if (facingMode === "user") { ctx.translate(w, 0); ctx.scale(-1, 1); }
+      ctx.drawImage(video, 0, 0, w, h);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
 
       const allNames = [...new Set([namaUtama, ...getSelectedFriends()])];
       const timeNow = getShortTime();
+      const dateNowID = getFormattedDateID();
+
+      ctx.fillStyle = "rgba(0, 0, 0, 0.68)";
+      ctx.fillRect(0, h - 72, w, 72);
+      ctx.fillStyle = "#facc15";
+      ctx.font = `bold ${Math.max(16, Math.round(w * 0.032))}px monospace`;
+      ctx.fillText(`${dateNowID} • ${timeNow} WIB (GMT+07.00)`, 16, h - 42);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `600 ${Math.max(13, Math.round(w * 0.025))}px sans-serif`;
+      ctx.fillText(`ABSEN ERA 1 | ${selectedType} | ${allNames.join(", ")}`, 16, h - 16);
+
+      lastPhotoBlob = await new Promise(res => canvas.toBlob(res, "image/jpeg", 0.75));
+      const photoBase64 = canvas.toDataURL("image/jpeg", 0.72);
+
+      video.classList.add("is-hidden");
+      canvas.classList.remove("is-hidden");
+      document.getElementById("btnRetake").classList.remove("hidden");
+
+      btn.disabled = true;
+      btn.textContent = "⏳ MENGIRIM...";
+
       const fieldMap = { "IN": "in", "BREAK": "break", "DONE BREAK": "doneBreak", "OUT": "out" };
       const field = fieldMap[selectedType];
-
-      const btn = document.getElementById("btnSubmitAbsen");
-      btn.disabled = true;
-      btn.textContent = "MENYIMPAN...";
-
       allNames.forEach(nm => {
         const rec = getOrCreateRecord(nm);
         rec[field] = timeNow;
@@ -472,7 +1062,7 @@
       });
       localStorage.setItem("era1_absen_" + getTodayKey(), JSON.stringify(absenData));
 
-      // Kirim ke Google Apps Script jika URL sudah diisi
+      let syncedOk = false;
       if (SCRIPT_URL && !SCRIPT_URL.includes("GANTI_DENGAN")) {
         try {
           await fetch(SCRIPT_URL, {
@@ -482,26 +1072,25 @@
             body: JSON.stringify({
               action: "submitAbsen",
               dateKey: getTodayKey(),
-              dateLabel: getFormattedDateID(),
+              dateLabel: dateNowID,
               type: selectedType,
               time: timeNow,
               names: allNames,
-              photoBase64: capturedImageBase64,
+              photoBase64: photoBase64,
               records: absenData
             })
           });
-        } catch (e) {
-          console.error(e);
-        }
+          syncedOk = true;
+        } catch {}
       }
 
       btn.disabled = false;
-      btn.textContent = "KIRIM ABSEN & TIMESTAMP";
+      btn.textContent = "📷 Ambil Foto";
       document.getElementById("friendsContainer").innerHTML = "";
-      retakePhoto();
       renderWhatsAppPreview();
       renderWarnings();
-      showToast(`Sukses absen ${selectedType} untuk ${allNames.join(", ")}!`);
+      showToast(syncedOk ? `✅ ${selectedType} (${timeNow} WIB) terkirim!` : `✅ Tersimpan lokal (${timeNow} WIB).`);
+      if (syncedOk) setTimeout(() => syncAllData(false), 1500);
     }
 
     async function submitOffDay() {
@@ -510,16 +1099,15 @@
       const allNames = [...new Set([namaUtama, ...getSelectedFriends()])];
       allNames.forEach(nm => {
         const rec = getOrCreateRecord(nm);
-        rec.offDay = true;
-        rec.in = ""; rec.break = ""; rec.doneBreak = ""; rec.out = "";
+        rec.offDay = true; rec.in = ""; rec.break = ""; rec.doneBreak = ""; rec.out = "";
       });
       localStorage.setItem("era1_absen_" + getTodayKey(), JSON.stringify(absenData));
       if (SCRIPT_URL && !SCRIPT_URL.includes("GANTI_DENGAN")) {
         fetch(SCRIPT_URL, {
-          method: "POST",
-          mode: "no-cors",
-          body: JSON.stringify({ action: "setOffDay", dateKey: getTodayKey(), names: allNames })
+          method: "POST", mode: "no-cors",
+          body: JSON.stringify({ action: "setOffDay", dateKey: getTodayKey(), names: allNames, records: absenData })
         }).catch(() => {});
+        setTimeout(() => syncAllData(false), 1500);
       }
       renderWhatsAppPreview();
       renderWarnings();
@@ -527,7 +1115,7 @@
     }
 
     // =========================================================================
-    // FORMAT WHATSAPP LIST & WARNING
+    // KIRIM FOTO + LIST KE WHATSAPP (LIST TERKUNCI)
     // =========================================================================
     function generateWhatsAppText() {
       const lines = [
@@ -538,48 +1126,42 @@
         "",
         "ERO"
       ];
-
-      const eroRecords = absenData.filter(r => r.jobdesk === "ERO");
-      eroRecords.forEach(r => {
-        if (r.offDay) {
-          lines.push(`- ${r.nama} : Off day`);
-        } else {
-          lines.push(`- ${r.nama} : ${r.in || "-"} / ${r.break || "-"} / ${r.doneBreak || "-"} / ${r.out || "-"}`);
-        }
+      absenData.filter(r => r.jobdesk === "ERO").forEach(r => {
+        lines.push(r.offDay ? `- ${r.nama} : Off day` : `- ${r.nama} : ${r.in || "-"} / ${r.break || "-"} / ${r.doneBreak || "-"} / ${r.out || "-"}`);
       });
-
       lines.push("", "PROMOTOR");
-      const proRecords = absenData.filter(r => r.jobdesk === "PROMOTOR");
-      proRecords.forEach(r => {
+      absenData.filter(r => r.jobdesk === "PROMOTOR").forEach(r => {
         const label = r.brand ? `${r.nama} (${r.brand})` : r.nama;
-        if (r.offDay) {
-          lines.push(`- ${label} : Off day`);
-        } else {
-          lines.push(`- ${label} : ${r.in || "-"} / ${r.break || "-"} / ${r.doneBreak || "-"} / ${r.out || "-"}`);
-        }
+        lines.push(r.offDay ? `- ${label} : Off day` : `- ${label} : ${r.in || "-"} / ${r.break || "-"} / ${r.doneBreak || "-"} / ${r.out || "-"}`);
       });
-
       return lines.join("\n");
     }
 
     function renderWhatsAppPreview() {
-      document.getElementById("waPreview").value = generateWhatsAppText();
+      document.getElementById("waLockedPreview").textContent = generateWhatsAppText();
     }
 
-    async function copyWhatsAppList() {
+    async function sendPhotoAndListToWhatsApp() {
       const text = generateWhatsAppText();
-      try {
-        await navigator.clipboard.writeText(text);
-        showToast("List absen berhasil disalin! Tinggal paste di WA.");
-      } catch {
-        const ta = document.getElementById("waPreview");
-        ta.value = text;
-        ta.select();
-        document.execCommand("copy");
-        showToast("List absen berhasil disalin!");
+      if (lastPhotoBlob && navigator.share) {
+        const file = new File([lastPhotoBlob], `absen-era1-${getTodayKey()}.jpg`, { type: "image/jpeg" });
+        if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({ title: "ABSEN ERA 1", text, files: [file] });
+            return;
+          } catch (e) {
+            if (e && e.name === "AbortError") return;
+          }
+        }
       }
+      try { await navigator.clipboard.writeText(text); } catch {}
+      showToast("List disalin. Membuka WhatsApp...");
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
     }
 
+    // =========================================================================
+    // WARNING & KELOLA TIM
+    // =========================================================================
     function renderWarnings() {
       const filter = document.getElementById("warningFilter").value;
       const fieldMap = { "IN": "in", "BREAK": "break", "DONE BREAK": "doneBreak", "OUT": "out" };
@@ -592,53 +1174,42 @@
         if (rec && rec.offDay) return false;
         return !rec || !rec[field];
       });
-
-      if (pending.length === 0) {
+      if (!pending.length) {
         container.innerHTML = `<p class="text-green-600 font-semibold text-xs">✅ Semua tim sudah absen ${labelMap[filter]} hari ini!</p>`;
         return;
       }
-
       container.innerHTML = pending.map(m => {
         const msg = encodeURIComponent(`Belum absen ${labelMap[filter]} ya ?`);
         const waUrl = `https://wa.me/${formatWaNumber(m.phone)}?text=${msg}`;
         const label = m.brand ? `${m.nama} (${m.brand})` : m.nama;
         return `
-          <div class="flex items-center justify-between bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+          <div class="flex items-center justify-between bg-amber-500/10 border border-amber-500/20 rounded-2xl px-3 py-2">
             <div>
-              <p class="font-bold text-gray-800 text-xs">${label}</p>
-              <p class="text-[10px] text-amber-700">${m.jobdesk} • Belum ${filter}</p>
+              <p class="font-bold text-gray-900 text-xs">${label}</p>
+              <p class="text-[10px] text-amber-800">${m.jobdesk} • Belum ${filter}</p>
             </div>
-            <a href="${waUrl}" target="_blank" class="bg-green-600 hover:bg-green-700 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg">
-              Chat WA
-            </a>
+            <a href="${waUrl}" target="_blank" class="bg-green-500 text-white text-[11px] font-bold px-3 py-1.5 rounded-full">Chat WA</a>
           </div>
         `;
       }).join("");
     }
 
-    // =========================================================================
-    // KELOLA TIM (CRUD)
-    // =========================================================================
     function toggleBrandField() {
-      const jd = document.getElementById("teamJobdesk").value;
-      document.getElementById("brandWrapper").classList.toggle("hidden", jd !== "PROMOTOR");
+      document.getElementById("brandWrapper").classList.toggle("hidden", document.getElementById("teamJobdesk").value !== "PROMOTOR");
     }
 
     function renderTeamList() {
       const container = document.getElementById("teamListContainer");
-      if (teamData.length === 0) {
-        container.innerHTML = `<p class="text-xs text-gray-400 py-2">Belum ada data tim.</p>`;
-        return;
-      }
+      if (!teamData.length) { container.innerHTML = `<p class="text-xs text-gray-400 py-2">Belum ada data tim.</p>`; return; }
       container.innerHTML = teamData.map(m => `
         <div class="flex items-center justify-between py-2.5">
           <div>
-            <p class="text-xs font-bold text-gray-800">${m.nama} ${m.brand ? `<span class="text-red-600">(${m.brand})</span>` : ""}</p>
+            <p class="text-xs font-bold text-gray-900">${m.nama} ${m.brand ? `<span class="text-red-500">(${m.brand})</span>` : ""}</p>
             <p class="text-[11px] text-gray-500">${m.jobdesk} • ${m.phone || "No WA kosong"}</p>
           </div>
           <div class="flex gap-1.5">
-            <button onclick="editMember('${m.id}')" class="text-[11px] font-bold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-lg">Edit</button>
-            <button onclick="deleteMember('${m.id}')" class="text-[11px] font-bold text-red-600 bg-red-50 px-2.5 py-1 rounded-lg">Hapus</button>
+            <button onclick="editMember('${m.id}')" class="text-[11px] font-bold text-blue-600 bg-blue-500/10 px-2.5 py-1 rounded-full">Edit</button>
+            <button onclick="deleteMember('${m.id}')" class="text-[11px] font-bold text-red-600 bg-red-500/10 px-2.5 py-1 rounded-full">Hapus</button>
           </div>
         </div>
       `).join("");
@@ -650,7 +1221,6 @@
       const jobdesk = document.getElementById("teamJobdesk").value;
       const brand = jobdesk === "PROMOTOR" ? document.getElementById("teamBrand").value.trim() : "";
       const phone = formatWaNumber(document.getElementById("teamPhone").value);
-
       if (!nama) return showToast("Nama wajib diisi!", true);
 
       if (id) {
@@ -661,7 +1231,6 @@
         teamData.push({ id: "m_" + Date.now(), nama, jobdesk, brand, phone });
         showToast("Anggota tim ditambahkan!");
       }
-
       localStorage.setItem("era1_team", JSON.stringify(teamData));
       syncTeamToSheet();
       resetTeamForm();
@@ -702,49 +1271,49 @@
     }
 
     // =========================================================================
-    // SINKRONISASI GOOGLE SHEETS
+    // SYNC GOOGLE SHEETS (INTERVAL 5 DETIK + GUARD)
     // =========================================================================
     function syncTeamToSheet() {
       if (!SCRIPT_URL || SCRIPT_URL.includes("GANTI_DENGAN")) return;
-      fetch(SCRIPT_URL, {
-        method: "POST",
-        mode: "no-cors",
-        body: JSON.stringify({ action: "saveTeam", team: teamData })
-      }).catch(() => {});
+      fetch(SCRIPT_URL, { method: "POST", mode: "no-cors", body: JSON.stringify({ action: "saveTeam", team: teamData }) }).catch(() => {});
     }
 
     async function syncAllData(notify = false) {
       if (!SCRIPT_URL || SCRIPT_URL.includes("GANTI_DENGAN")) {
-        if (notify) showToast("Mode lokal aktif (URL Apps Script belum dipasang)");
+        document.getElementById("syncStatusText").textContent = "Mode lokal (isi Link Script di ⚙️)";
+        if (notify) showToast("Isi Link Script di Pengaturan ⚙️ dulu", true);
         return;
       }
+      if (isSyncing) return;
+      isSyncing = true;
       try {
-        const res = await fetch(`${SCRIPT_URL}?action=getAll&dateKey=${getTodayKey()}`);
+        const res = await fetch(`${SCRIPT_URL}?action=getAll&dateKey=${getTodayKey()}&t=${Date.now()}`);
         const json = await res.json();
-        if (json.team && json.team.length) {
-          teamData = json.team;
-          localStorage.setItem("era1_team", JSON.stringify(teamData));
-        }
-        if (json.absen) {
-          absenData = json.absen;
-          localStorage.setItem("era1_absen_" + getTodayKey(), JSON.stringify(absenData));
-        }
+        if (json.team && json.team.length) { teamData = json.team; localStorage.setItem("era1_team", JSON.stringify(teamData)); }
+        if (json.absen) { absenData = json.absen; localStorage.setItem("era1_absen_" + getTodayKey(), JSON.stringify(absenData)); }
+        const p = getWIBParts();
+        document.getElementById("syncStatusText").textContent = `Tersinkron ${p.hour}.${p.minute}.${p.second} WIB`;
         onJobdeskChange();
         renderWhatsAppPreview();
         renderWarnings();
         renderTeamList();
-        if (notify) showToast("Data berhasil disinkronkan dari Google Sheet!");
-      } catch (e) {
-        if (notify) showToast("Gagal sync dari Google Sheet", true);
+        if (notify) showToast("✅ Data tersinkron!");
+      } catch {
+        document.getElementById("syncStatusText").textContent = "Gagal sync (cek Web App URL)";
+        if (notify) showToast("Gagal sync", true);
+      } finally {
+        isSyncing = false;
       }
     }
 
-    // Inisialisasi awal
+    initPWA();
     onJobdeskChange();
     renderWhatsAppPreview();
     renderWarnings();
     renderTeamList();
     syncAllData(false);
+    startCamera();
+    setInterval(() => syncAllData(false), 5000);
   </script>
 </body>
 </html>
