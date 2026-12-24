@@ -416,6 +416,30 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL LANJUTAN WHATSAPP ==================== -->
+  <div id="waFollowupModal" class="hidden fixed inset-0 z-[70] ios-pass-overlay flex items-center justify-center p-5">
+    <div id="waFollowupCard" class="ios-pass-card w-full max-w-[320px] rounded-[28px] p-5 text-center space-y-3.5">
+      <div class="space-y-1">
+        <div class="mx-auto h-11 w-11 rounded-2xl bg-green-500/15 flex items-center justify-center text-xl">📤</div>
+        <h3 class="text-[16px] font-extrabold text-gray-950">Kirim List Absen ke WA</h3>
+        <p class="text-xs text-gray-600 leading-relaxed">
+          List absen sudah otomatis disalin ke clipboard. Jika WhatsApp tadi tidak ikut menyertakan caption list saat kirim foto, tekan tombol di bawah untuk mengirim list teksnya.
+        </p>
+      </div>
+      <div class="space-y-2 pt-1">
+        <button type="button" onclick="openWhatsAppTextOnly()" class="w-full py-2.5 rounded-2xl bg-green-500 hover:bg-green-600 text-white text-xs font-extrabold active:scale-95 transition shadow-sm">
+          💬 Kirim List Teks ke WA
+        </button>
+        <button type="button" onclick="copyListOnlyFromModal()" class="w-full py-2 rounded-2xl bg-blue-500/10 text-blue-700 text-xs font-bold active:scale-95 transition">
+          📋 Salin Ulang List
+        </button>
+        <button type="button" onclick="closeWaFollowupModal()" class="w-full py-2 rounded-2xl bg-black/[0.06] text-gray-800 text-xs font-bold active:scale-95 transition">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL KONFIRMASI ==================== -->
   <div id="confirmModal" class="hidden fixed inset-0 z-[65] ios-pass-overlay flex items-center justify-center p-5">
     <div id="confirmCard" class="ios-pass-card w-full max-w-[290px] rounded-[28px] p-5 text-center space-y-4">
@@ -1299,33 +1323,80 @@ function getOrCreateSheet(ss, name, headers) {
       }
     }
 
+    function openWaFollowupModal() {
+      const modal = document.getElementById("waFollowupModal");
+      const card = document.getElementById("waFollowupCard");
+      if (!modal || !card) return;
+      modal.classList.remove("hidden", "is-closing");
+      card.classList.remove("is-closing");
+      modal.classList.add("is-opening");
+      card.classList.add("is-opening");
+    }
+
+    function closeWaFollowupModal() {
+      const modal = document.getElementById("waFollowupModal");
+      const card = document.getElementById("waFollowupCard");
+      if (!modal || !card || modal.classList.contains("hidden")) return;
+      modal.classList.remove("is-opening");
+      card.classList.remove("is-opening");
+      modal.classList.add("is-closing");
+      card.classList.add("is-closing");
+      setTimeout(() => {
+        modal.classList.add("hidden");
+        modal.classList.remove("is-closing");
+        card.classList.remove("is-closing");
+      }, 170);
+    }
+
+    function openWhatsAppTextOnly() {
+      const text = generateWhatsAppText();
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
+      closeWaFollowupModal();
+    }
+
+    async function copyListOnlyFromModal() {
+      const text = generateWhatsAppText();
+      const copied = await copyTextSafe(text);
+      showToast(copied ? "📋 List absen berhasil disalin!" : "Gagal menyalin list.", !copied);
+    }
+
     async function sendPhotoAndListToWhatsApp() {
       const text = generateWhatsAppText();
 
       // 1. Selalu salin list ke clipboard terlebih dahulu
-      //    (Penting karena WhatsApp di beberapa HP Android/iOS sering membuang caption saat menerima file dari navigator.share)
       const copied = await copyTextSafe(text);
 
-      // 2. Jika ada foto dan browser mendukung Web Share API dengan file
+      // 2. Jika ada foto dan browser mendukung Web Share API
       if (lastPhotoBlob && navigator.share) {
         const file = new File([lastPhotoBlob], `absen-era1-${getTodayKey()}.jpg`, { type: "image/jpeg" });
-        const shareData = { title: "ABSEN ERA 1", text: text, files: [file] };
+        const fullShareData = { title: "ABSEN ERA 1", text: text, files: [file] };
+        const fileOnlyShareData = { title: "ABSEN ERA 1", files: [file] };
 
-        if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+        let sharePayload = null;
+        if (!navigator.canShare) {
+          sharePayload = fullShareData;
+        } else if (navigator.canShare(fullShareData)) {
+          sharePayload = fullShareData;
+        } else if (navigator.canShare({ files: [file] })) {
+          sharePayload = fileOnlyShareData;
+        }
+
+        if (sharePayload) {
           try {
             if (copied) {
-              showToast("List tersalin! Jika di WA hanya foto, tinggal Tempel/Paste caption.");
+              showToast("List tersalin! Jika di WA hanya foto, klik Kirim List Teks.");
             }
-            await navigator.share(shareData);
+            await navigator.share(sharePayload);
+            // Tampilkan tombol cepat untuk kirim list teks ke WA jika caption terpotong/hilang di WA
+            openWaFollowupModal();
             return;
           } catch (e) {
-            // Jika user membatalkan dialog share, tidak usah buka link WA
             if (e && e.name === "AbortError") return;
           }
         }
       }
 
-      // 3. Fallback: Jika tidak ada foto atau share file tidak didukung, langsung buka WhatsApp dengan teks terisi
+      // 3. Fallback: Jika tidak ada foto atau share file tidak didukung, langsung buka WhatsApp dengan list teks
       showToast(copied ? "List disalin. Membuka WhatsApp..." : "Membuka WhatsApp...");
       window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
     }
