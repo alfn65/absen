@@ -14,7 +14,7 @@
   <style>
     :root {
       --ios-bg: #f2f2f7;
-      --ios-card: rgba(255, 255, 255, 0.78);
+      --ios-card: rgba(255, 255, 255, 0.94);
       --ios-border: rgba(60, 60, 67, 0.12);
       --ios-accent: #ff3b30;
       --ios-blue: #007aff;
@@ -24,28 +24,25 @@
     body {
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
       background:
-        radial-gradient(circle at 12% 0%, rgba(255, 59, 48, 0.10), transparent 42%),
-        radial-gradient(circle at 92% 8%, rgba(0, 122, 255, 0.09), transparent 40%),
+        radial-gradient(circle at 12% 0%, rgba(255, 59, 48, 0.08), transparent 42%),
+        radial-gradient(circle at 92% 8%, rgba(0, 122, 255, 0.07), transparent 40%),
         var(--ios-bg);
       color: #111115;
       padding-bottom: calc(env(safe-area-inset-bottom) + 28px);
     }
+    /* OPTIMASI: Hilangkan backdrop-filter berat yang bikin GPU HP panas & ngelag */
     .ios-glass {
       background: var(--ios-card);
-      backdrop-filter: blur(22px) saturate(180%);
-      -webkit-backdrop-filter: blur(22px) saturate(180%);
       border: 1px solid var(--ios-border);
-      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
     }
     .ios-pill-nav {
       background: rgba(118, 118, 128, 0.12);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
     }
     .tab-active {
       background: #ffffff;
       color: #111115;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
     }
     .camera-box {
       position: relative;
@@ -64,72 +61,74 @@
       object-fit: cover;
       display: block;
     }
+    /* Mode Mirror Selfie untuk live preview kamera depan */
+    #video.is-mirror {
+      transform: scaleX(-1);
+      -webkit-transform: scaleX(-1);
+    }
     #previewCanvas.is-hidden, #video.is-hidden { display: none !important; }
     .ios-input {
       background: rgba(118, 118, 128, 0.09);
       border: 1px solid rgba(60, 60, 67, 0.10);
       border-radius: 14px;
-      transition: all 0.18s ease;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
     }
     .ios-input:focus {
       background: #ffffff;
       border-color: var(--ios-blue);
-      box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.16);
+      box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.15);
       outline: none;
     }
 
-    /* ==================== iOS 27 Passcode Modal Animations ==================== */
+    /* ==================== MODAL RINGAN (ANTI-LAG GPU) ==================== */
     @keyframes iosOverlayIn {
-      from { opacity: 0; backdrop-filter: blur(0px); -webkit-backdrop-filter: blur(0px); }
-      to { opacity: 1; backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%); }
+      from { opacity: 0; }
+      to { opacity: 1; }
     }
     @keyframes iosOverlayOut {
-      from { opacity: 1; backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%); }
-      to { opacity: 0; backdrop-filter: blur(0px); -webkit-backdrop-filter: blur(0px); }
+      from { opacity: 1; }
+      to { opacity: 0; }
     }
     @keyframes iosSpringPopIn {
-      0% { opacity: 0; transform: scale(0.84) translateY(28px); filter: blur(6px); }
-      55% { opacity: 1; transform: scale(1.03) translateY(-4px); filter: blur(0); }
-      100% { opacity: 1; transform: scale(1) translateY(0); filter: blur(0); }
+      0% { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.95); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
     }
     @keyframes iosSpringPopOut {
-      0% { opacity: 1; transform: scale(1) translateY(0); }
-      100% { opacity: 0; transform: scale(0.88) translateY(22px); filter: blur(4px); }
+      0% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+      100% { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.96); }
     }
     @keyframes iosShake {
-      0%, 100% { transform: translateX(0); }
-      18% { transform: translateX(-11px); }
-      36% { transform: translateX(10px); }
-      54% { transform: translateX(-7px); }
-      72% { transform: translateX(5px); }
-      88% { transform: translateX(-2px); }
+      0%, 100% { transform: translate3d(0, 0, 0); }
+      20% { transform: translate3d(-9px, 0, 0); }
+      40% { transform: translate3d(8px, 0, 0); }
+      60% { transform: translate3d(-5px, 0, 0); }
+      80% { transform: translate3d(4px, 0, 0); }
     }
     .ios-pass-overlay {
-      background: rgba(15, 18, 28, 0.34);
-      backdrop-filter: blur(22px) saturate(180%);
-      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      background: rgba(15, 18, 28, 0.48);
+      will-change: opacity;
     }
     .ios-pass-overlay.is-opening {
-      animation: iosOverlayIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: iosOverlayIn 0.18s ease-out forwards;
     }
     .ios-pass-overlay.is-closing {
-      animation: iosOverlayOut 0.22s ease forwards;
+      animation: iosOverlayOut 0.16s ease-in forwards;
     }
     .ios-pass-card {
-      background: rgba(255, 255, 255, 0.84);
-      backdrop-filter: blur(32px) saturate(200%);
-      -webkit-backdrop-filter: blur(32px) saturate(200%);
-      border: 1px solid rgba(255, 255, 255, 0.72);
-      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.98);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.20);
+      will-change: transform, opacity;
+      transform: translate3d(0, 0, 0);
     }
     .ios-pass-card.is-opening {
-      animation: iosSpringPopIn 0.42s cubic-bezier(0.18, 0.89, 0.32, 1.15) forwards;
+      animation: iosSpringPopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     .ios-pass-card.is-closing {
-      animation: iosSpringPopOut 0.22s cubic-bezier(0.4, 0, 1, 1) forwards;
+      animation: iosSpringPopOut 0.16s ease-in forwards;
     }
     .ios-pass-card.is-shake {
-      animation: iosShake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+      animation: iosShake 0.32s ease both;
     }
     .pass-dot {
       width: 14px;
@@ -137,12 +136,12 @@
       border-radius: 9999px;
       border: 1.8px solid rgba(17, 17, 21, 0.35);
       background: transparent;
-      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.16s ease, border-color 0.16s ease;
+      transition: transform 0.12s ease, background-color 0.12s ease, border-color 0.12s ease;
     }
     .pass-dot.filled {
       background: #111115;
       border-color: #111115;
-      transform: scale(1.18);
+      transform: scale(1.15);
     }
     .pass-dot.error {
       background: #ff3b30;
@@ -151,19 +150,17 @@
     .pass-dot.success {
       background: #34c759;
       border-color: #34c759;
-      transform: scale(1.25);
+      transform: scale(1.2);
     }
     .ios-key {
       background: rgba(118, 118, 128, 0.12);
-      border: 1px solid rgba(255, 255, 255, 0.55);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      transition: transform 0.12s ease, background-color 0.16s ease;
+      border: 1px solid rgba(60, 60, 67, 0.08);
+      transition: transform 0.08s ease, background-color 0.1s ease;
       user-select: none;
     }
     .ios-key:active {
       transform: scale(0.92);
-      background: rgba(118, 118, 128, 0.28);
+      background: rgba(118, 118, 128, 0.26);
     }
   </style>
 </head>
@@ -186,7 +183,7 @@
         <button id="btnInstallApp" onclick="installApp()" title="Install Aplikasi" class="hidden h-9 px-3 rounded-full bg-gray-950 text-white text-[11px] font-bold shadow-sm active:scale-95 transition">
           ⬇ Install
         </button>
-        <button onclick="openSettingsModal()" title="Pengaturan" class="h-9 w-9 rounded-full bg-white/90 border border-gray-200/80 text-gray-800 text-sm font-bold flex items-center justify-center shadow-sm active:scale-95 transition">
+        <button onclick="openSettingsModal()" title="Pengaturan" class="h-9 w-9 rounded-full bg-white border border-gray-200 text-gray-800 text-sm font-bold flex items-center justify-center shadow-sm active:scale-95 transition">
           ⚙️
         </button>
       </div>
@@ -212,7 +209,7 @@
     </div>
 
     <!-- Toast -->
-    <div id="statusToast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full text-xs font-bold text-white shadow-xl bg-gray-950/90 backdrop-blur-md"></div>
+    <div id="statusToast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full text-xs font-bold text-white shadow-xl bg-gray-950/95"></div>
 
     <!-- ==================== TAB 1: ABSEN ==================== -->
     <section id="tabAbsen" class="space-y-3.5">
@@ -263,9 +260,9 @@
           <label class="block text-[11px] font-semibold text-gray-500 mb-1.5">Jenis Absen</label>
           <div class="grid grid-cols-2 gap-2">
             <button type="button" onclick="selectType('IN')" data-type="IN" class="type-btn bg-red-500 text-white font-bold text-xs py-2.5 rounded-2xl shadow-sm transition">🟢 IN (Datang)</button>
-            <button type="button" onclick="selectType('BREAK')" data-type="BREAK" class="type-btn bg-white/80 text-gray-800 border border-gray-200 font-bold text-xs py-2.5 rounded-2xl transition">☕ BREAK</button>
-            <button type="button" onclick="selectType('DONE BREAK')" data-type="DONE BREAK" class="type-btn bg-white/80 text-gray-800 border border-gray-200 font-bold text-xs py-2.5 rounded-2xl transition">🔄 DONE BREAK</button>
-            <button type="button" onclick="selectType('OUT')" data-type="OUT" class="type-btn bg-white/80 text-gray-800 border border-gray-200 font-bold text-xs py-2.5 rounded-2xl transition">🔴 OUT (Pulang)</button>
+            <button type="button" onclick="selectType('BREAK')" data-type="BREAK" class="type-btn bg-white text-gray-800 border border-gray-200 font-bold text-xs py-2.5 rounded-2xl transition">☕ BREAK</button>
+            <button type="button" onclick="selectType('DONE BREAK')" data-type="DONE BREAK" class="type-btn bg-white text-gray-800 border border-gray-200 font-bold text-xs py-2.5 rounded-2xl transition">🔄 DONE BREAK</button>
+            <button type="button" onclick="selectType('OUT')" data-type="OUT" class="type-btn bg-white text-gray-800 border border-gray-200 font-bold text-xs py-2.5 rounded-2xl transition">🔴 OUT (Pulang)</button>
           </div>
           <button type="button" onclick="submitOffDay()" class="w-full mt-2 py-2 text-xs font-bold text-amber-800 bg-amber-500/15 border border-amber-500/20 rounded-2xl active:scale-[0.99] transition">
             🏖️ Tandai Off Day (Tanpa Foto)
@@ -275,7 +272,7 @@
         <!-- Kamera Langsung (1 Tampilan) -->
         <div class="space-y-2">
           <div class="flex items-center justify-between">
-            <label class="text-[11px] font-semibold text-gray-500">Kamera Langsung</label>
+            <label class="text-[11px] font-semibold text-gray-500">Kamera Langsung (Mirror Selfie)</label>
             <div class="flex items-center gap-3">
               <button type="button" onclick="toggleCameraFacing()" class="text-[11px] font-semibold text-blue-600">⇄ Ganti</button>
               <button type="button" onclick="stopCamera()" class="text-[11px] font-semibold text-red-600">⏹ Matikan</button>
@@ -283,10 +280,10 @@
           </div>
 
           <div class="camera-box">
-            <video id="video" autoplay playsinline muted></video>
+            <video id="video" class="is-mirror" autoplay playsinline muted></video>
             <canvas id="previewCanvas" class="is-hidden"></canvas>
-            <div id="cameraOverlay" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-gray-950/90 text-white p-4 text-center z-10">
-              <p id="cameraOverlayMsg" class="text-xs text-gray-200 leading-relaxed mb-3 max-w-[260px]">Kamera dimatikan untuk menghemat baterai.</p>
+            <div id="cameraOverlay" class="absolute inset-0 flex flex-col items-center justify-center bg-gray-950/90 text-white p-4 text-center z-10">
+              <p id="cameraOverlayMsg" class="text-xs text-gray-200 leading-relaxed mb-3 max-w-[260px]">Tekan tombol di bawah untuk mengaktifkan kamera (hemat baterai & anti-panas).</p>
               <div class="flex items-center gap-2 flex-wrap justify-center">
                 <button type="button" id="btnStartCamera" onclick="startCamera(true)" class="bg-red-500 hover:bg-red-600 text-white text-xs font-bold px-4 py-2 rounded-full active:scale-95 transition">
                   Aktifkan Kamera
@@ -397,11 +394,11 @@
 
       <div>
         <label class="block text-[11px] font-semibold text-gray-600 mb-1">Link Google Apps Script (Web App URL)</label>
-        <input id="settingScriptUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full ios-input px-3 py-2.5 text-xs" />
+        <input id="settingScriptUrl" type="url" oninput="updateShareLinkPreview()" placeholder="https://script.google.com/macros/s/.../exec" class="w-full ios-input px-3 py-2.5 text-xs" />
       </div>
 
       <div>
-        <label class="block text-[11px] font-semibold text-gray-600 mb-1">Link Share ke Tim</label>
+        <label class="block text-[11px] font-semibold text-gray-600 mb-1">Link Share ke Tim (Otomatis membawa Link Script)</label>
         <div class="flex gap-2">
           <input id="settingShareLink" type="text" readonly class="flex-1 ios-input px-3 py-2.5 text-xs text-gray-700" />
           <button onclick="copyShareLink()" class="bg-gray-950 text-white text-xs font-bold px-3.5 rounded-2xl shrink-0">Copy</button>
@@ -427,11 +424,11 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL PASSWORD (iOS 27 STYLE) ==================== -->
+  <!-- ==================== MODAL PASSWORD (RINGAN & RESPONSIF) ==================== -->
   <div id="passcodeModal" class="hidden fixed inset-0 z-[60] ios-pass-overlay flex items-center justify-center p-5">
     <div id="passcodeCard" class="ios-pass-card w-full max-w-[300px] rounded-[34px] p-6 text-center space-y-5">
       <div class="space-y-1.5">
-        <div id="passcodeIcon" class="mx-auto h-12 w-12 rounded-2xl bg-black/[0.06] flex items-center justify-center text-2xl transition-transform duration-200">
+        <div id="passcodeIcon" class="mx-auto h-12 w-12 rounded-2xl bg-black/[0.06] flex items-center justify-center text-2xl">
           🔒
         </div>
         <h3 id="passcodeTitle" class="text-[17px] font-extrabold tracking-tight text-gray-950">Masukkan Password</h3>
@@ -464,7 +461,7 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL KONFIRMASI (iOS 27 STYLE) ==================== -->
+  <!-- ==================== MODAL KONFIRMASI (RINGAN & RESPONSIF) ==================== -->
   <div id="confirmModal" class="hidden fixed inset-0 z-[65] ios-pass-overlay flex items-center justify-center p-5">
     <div id="confirmCard" class="ios-pass-card w-full max-w-[290px] rounded-[28px] p-5 text-center space-y-4">
       <div class="space-y-1">
@@ -575,6 +572,17 @@ function getOrCreateSheet(ss, name, headers) {
       { id: "m6", nama: "Ryius", jobdesk: "PROMOTOR", brand: "oppo", phone: "6281200000006" }
     ];
 
+    // Ambil URL script dari parameter query (?script=...) bila dibuka dari link share
+    (function loadScriptFromQuery() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const s = params.get("script");
+        if (s && s.startsWith("https://script.google.com/")) {
+          localStorage.setItem("era1_script_url", s.trim());
+        }
+      } catch (_) {}
+    })();
+
     let SCRIPT_URL = localStorage.getItem("era1_script_url") || DEFAULT_SCRIPT_URL;
     let teamData = JSON.parse(localStorage.getItem("era1_team")) || DEFAULT_TEAM;
     let absenData = JSON.parse(localStorage.getItem("era1_absen_" + getTodayKey())) || [];
@@ -586,10 +594,40 @@ function getOrCreateSheet(ss, name, headers) {
     let lastPhotoBlob = null;
 
     // =========================================================================
+    // GENERATOR LINK SHARE OTOMATIS MEMBAWA PARAMETER ?script=...
+    // =========================================================================
+    function buildShareUrl(scriptUrlOverride) {
+      const targetScript = (typeof scriptUrlOverride === "string" ? scriptUrlOverride : SCRIPT_URL).trim();
+      try {
+        const u = new URL(window.location.href);
+        if (targetScript && !targetScript.includes("GANTI_DENGAN")) {
+          u.searchParams.set("script", targetScript);
+        } else {
+          u.searchParams.delete("script");
+        }
+        return u.toString();
+      } catch (_) {
+        const base = window.location.href.split("?")[0];
+        if (targetScript && !targetScript.includes("GANTI_DENGAN")) {
+          return `${base}?script=${encodeURIComponent(targetScript)}`;
+        }
+        return base;
+      }
+    }
+
+    function updateShareLinkPreview() {
+      const inp = document.getElementById("settingScriptUrl");
+      const shareInp = document.getElementById("settingShareLink");
+      if (shareInp && inp) {
+        shareInp.value = buildShareUrl(inp.value);
+      }
+    }
+
+    // =========================================================================
     // PWA INSTALL & SHARE (ANDROID + iOS AUTO-DETECT & HIDE WHEN INSTALLED)
     // =========================================================================
     function initPWA() {
-      const shareUrl = window.location.href;
+      const shareUrl = buildShareUrl(SCRIPT_URL);
       document.getElementById("settingShareLink").value = shareUrl;
       document.getElementById("settingScriptUrl").value = SCRIPT_URL;
       document.getElementById("codeGsBox").value = CODE_GS_TEMPLATE;
@@ -598,7 +636,7 @@ function getOrCreateSheet(ss, name, headers) {
         name: "ABSEN ERA 1",
         short_name: "Absen Era 1",
         start_url: shareUrl,
-        scope: shareUrl.substring(0, shareUrl.lastIndexOf("/") + 1),
+        scope: window.location.href.substring(0, window.location.href.lastIndexOf("/") + 1),
         display: "standalone",
         background_color: "#f2f2f7",
         theme_color: "#f2f2f7",
@@ -631,7 +669,6 @@ function getOrCreateSheet(ss, name, headers) {
         navigator.serviceWorker.register(URL.createObjectURL(sw)).catch(() => {});
       }
 
-      // Pantau perubahan mode standalone secara real-time (jika baru selesai diinstal)
       try {
         const mql = window.matchMedia("(display-mode: standalone)");
         if (mql.addEventListener) {
@@ -643,7 +680,6 @@ function getOrCreateSheet(ss, name, headers) {
     }
 
     function isAppInstalled() {
-      // Deteksi mode standalone di Android (Chrome/Edge) & iOS (Safari Add to Home Screen)
       const isStandalone = window.matchMedia("(display-mode: standalone)").matches ||
         window.matchMedia("(display-mode: fullscreen)").matches ||
         window.matchMedia("(display-mode: minimal-ui)").matches ||
@@ -672,7 +708,6 @@ function getOrCreateSheet(ss, name, headers) {
     window.addEventListener("beforeinstallprompt", (e) => {
       e.preventDefault();
       deferredInstallPrompt = e;
-      // Jika event ini muncul, artinya aplikasi belum terinstal di browser ini
       localStorage.removeItem("era1_installed");
       updateInstallButtonVisibility();
     });
@@ -686,8 +721,6 @@ function getOrCreateSheet(ss, name, headers) {
 
     async function installApp() {
       const guide = document.getElementById("installGuideBox");
-
-      // 1. Android / Chrome / Edge: langsung pemicu popup instalasi native
       if (deferredInstallPrompt) {
         deferredInstallPrompt.prompt();
         const choice = await deferredInstallPrompt.userChoice;
@@ -700,7 +733,6 @@ function getOrCreateSheet(ss, name, headers) {
         return;
       }
 
-      // 2. iOS (Safari / Chrome di iPhone & iPad): buka menu panduan / share sheet
       const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
         (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
@@ -718,7 +750,6 @@ function getOrCreateSheet(ss, name, headers) {
         return;
       }
 
-      // 3. Fallback Android jika browser belum siap memunculkan beforeinstallprompt (misal dibuka dari HTTP / WebView WA)
       guide.classList.remove("hidden");
       guide.innerHTML = `
         <div class="flex items-start justify-between gap-2">
@@ -732,7 +763,7 @@ function getOrCreateSheet(ss, name, headers) {
     }
 
     // =========================================================================
-    // iOS 27 ANIMATED PASSCODE MODAL (Password: 1222)
+    // PASSCODE MODAL (Password: 1222) - RINGAN & CEPAT
     // =========================================================================
     const APP_PASSWORD = "1222";
     let enteredPass = "";
@@ -753,7 +784,6 @@ function getOrCreateSheet(ss, name, headers) {
       const card = document.getElementById("passcodeCard");
       modal.classList.remove("hidden", "is-closing");
       card.classList.remove("is-closing", "is-shake");
-      void card.offsetWidth; // trigger reflow for smooth spring animation
       modal.classList.add("is-opening");
       card.classList.add("is-opening");
     }
@@ -773,7 +803,7 @@ function getOrCreateSheet(ss, name, headers) {
         enteredPass = "";
         isPassChecking = false;
         passSuccessCallback = null;
-      }, 210);
+      }, 170);
     }
 
     function updatePassDots(state = "") {
@@ -804,7 +834,7 @@ function getOrCreateSheet(ss, name, headers) {
           setTimeout(() => {
             closePasscodeModal();
             if (typeof cb === "function") cb();
-          }, 260);
+          }, 180);
         } else {
           updatePassDots("error");
           const card = document.getElementById("passcodeCard");
@@ -817,7 +847,7 @@ function getOrCreateSheet(ss, name, headers) {
             enteredPass = "";
             isPassChecking = false;
             updatePassDots();
-          }, 480);
+          }, 380);
         }
       }
     }
@@ -828,7 +858,6 @@ function getOrCreateSheet(ss, name, headers) {
       updatePassDots();
     }
 
-    // Keyboard support for desktop/laptop testing
     document.addEventListener("keydown", (e) => {
       const modal = document.getElementById("passcodeModal");
       if (!modal || modal.classList.contains("hidden")) return;
@@ -840,12 +869,11 @@ function getOrCreateSheet(ss, name, headers) {
     function openSettingsModal() {
       requestPassword("Pengaturan Aplikasi", "Masukkan 4 digit password", () => {
         document.getElementById("settingScriptUrl").value = SCRIPT_URL;
-        document.getElementById("settingShareLink").value = window.location.href;
+        document.getElementById("settingShareLink").value = buildShareUrl(SCRIPT_URL);
         const modal = document.getElementById("settingsModal");
         const card = document.getElementById("settingsCard");
         modal.classList.remove("hidden", "is-closing");
         card.classList.remove("is-closing");
-        void card.offsetWidth;
         modal.classList.add("is-opening");
         card.classList.add("is-opening");
       });
@@ -863,20 +891,23 @@ function getOrCreateSheet(ss, name, headers) {
         modal.classList.add("hidden");
         modal.classList.remove("is-closing");
         card.classList.remove("is-closing");
-      }, 210);
+      }, 170);
     }
 
     function saveSettings() {
       const val = document.getElementById("settingScriptUrl").value.trim();
       SCRIPT_URL = val || DEFAULT_SCRIPT_URL;
       localStorage.setItem("era1_script_url", SCRIPT_URL);
+      document.getElementById("settingShareLink").value = buildShareUrl(SCRIPT_URL);
       closeSettingsModal();
-      showToast("✅ Pengaturan disimpan!");
+      showToast("✅ Pengaturan disimpan & Link Share diperbarui!");
       syncAllData(true);
     }
 
     async function copyShareLink() {
-      const url = window.location.href;
+      const currentInputVal = document.getElementById("settingScriptUrl").value.trim() || SCRIPT_URL;
+      const url = buildShareUrl(currentInputVal);
+      document.getElementById("settingShareLink").value = url;
       try { await navigator.clipboard.writeText(url); } catch {
         const inp = document.getElementById("settingShareLink"); inp.select(); document.execCommand("copy");
       }
@@ -923,7 +954,7 @@ function getOrCreateSheet(ss, name, headers) {
     function showToast(msg, isError = false) {
       const el = document.getElementById("statusToast");
       el.textContent = msg;
-      el.className = `fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full text-xs font-bold text-white shadow-xl ${isError ? 'bg-red-600' : 'bg-gray-950/90'}`;
+      el.className = `fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full text-xs font-bold text-white shadow-xl ${isError ? 'bg-red-600' : 'bg-gray-950/95'}`;
       el.classList.remove("hidden");
       setTimeout(() => el.classList.add("hidden"), 3200);
     }
@@ -935,7 +966,7 @@ function getOrCreateSheet(ss, name, headers) {
     }
 
     // =========================================================================
-    // NAVIGASI TAB & LIFECYCLE KAMERA (MATI OTOMATIS SAAT DITUTUP)
+    // NAVIGASI TAB & LIFECYCLE KAMERA (ANTI-PANAS: MATI SAAT TIDAK DIPAKAI)
     // =========================================================================
     function switchTab(tab) {
       if (tab === "tim") {
@@ -954,9 +985,7 @@ function getOrCreateSheet(ss, name, headers) {
           ? "tab-active text-xs font-bold py-2 rounded-[14px] transition"
           : "text-gray-600 text-xs font-bold py-2 rounded-[14px] transition";
       });
-      if (tab === "absen") {
-        startCamera();
-      } else {
+      if (tab !== "absen") {
         stopCamera();
       }
       if (tab === "monitor") { syncAllData(false); renderWhatsAppPreview(); renderWarnings(); }
@@ -995,8 +1024,9 @@ function getOrCreateSheet(ss, name, headers) {
       try {
         let stream;
         try {
+          // Optimasi resolusi kamera 640x480 agar HP tidak cepat panas
           stream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 960 } },
+            video: { facingMode: { ideal: facingMode }, width: { ideal: 640 }, height: { ideal: 480 } },
             audio: false
           });
         } catch (constraintErr) {
@@ -1009,6 +1039,7 @@ function getOrCreateSheet(ss, name, headers) {
 
         currentStream = stream;
         video.srcObject = currentStream;
+        video.classList.toggle("is-mirror", facingMode === "user");
         video.classList.remove("is-hidden");
         canvas.classList.add("is-hidden");
         document.getElementById("btnRetake").classList.add("hidden");
@@ -1051,7 +1082,7 @@ function getOrCreateSheet(ss, name, headers) {
       }
     }
 
-    function stopCamera() {
+    function stopCamera(customMsg) {
       if (currentStream) {
         currentStream.getTracks().forEach(t => t.stop());
         currentStream = null;
@@ -1059,7 +1090,7 @@ function getOrCreateSheet(ss, name, headers) {
       const video = document.getElementById("video");
       video.srcObject = null;
       const overlay = document.getElementById("cameraOverlay");
-      document.getElementById("cameraOverlayMsg").textContent = "Kamera dimatikan agar HP tidak panas.";
+      document.getElementById("cameraOverlayMsg").textContent = customMsg || "Kamera dimatikan agar HP tidak panas.";
       overlay.classList.remove("hidden");
     }
 
@@ -1068,23 +1099,22 @@ function getOrCreateSheet(ss, name, headers) {
         stopCamera();
       } else {
         syncAllData(false);
-        if (!document.getElementById("tabAbsen").classList.contains("hidden")) {
-          startCamera();
-        }
       }
     });
-    window.addEventListener("pagehide", stopCamera);
-    window.addEventListener("beforeunload", stopCamera);
+    window.addEventListener("pagehide", () => stopCamera());
+    window.addEventListener("beforeunload", () => stopCamera());
 
     function toggleCameraFacing() {
       facingMode = facingMode === "user" ? "environment" : "user";
-      startCamera();
+      document.getElementById("video").classList.toggle("is-mirror", facingMode === "user");
+      startCamera(true);
     }
 
     function retakePhoto() {
       document.getElementById("video").classList.remove("is-hidden");
       document.getElementById("previewCanvas").classList.add("is-hidden");
       document.getElementById("btnRetake").classList.add("hidden");
+      if (!currentStream) startCamera(true);
     }
 
     // =========================================================================
@@ -1126,7 +1156,7 @@ function getOrCreateSheet(ss, name, headers) {
       }
       dd.innerHTML = list.map(m => {
         const label = m.brand ? `${m.nama} (${m.brand})` : m.nama;
-        return `<button type="button" onclick="selectName('${m.nama.replace(/'/g, "\'")}','${label.replace(/'/g, "\'")}')" class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-gray-900 hover:bg-blue-500/10 transition">${label}</button>`;
+        return `<button type="button" onclick="selectName('${m.nama.replace(/'/g, "\\'")}','${label.replace(/'/g, "\\'")}')" class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-gray-900 hover:bg-blue-500/10 transition">${label}</button>`;
       }).join("");
     }
 
@@ -1173,7 +1203,7 @@ function getOrCreateSheet(ss, name, headers) {
       document.querySelectorAll(".type-btn").forEach(btn => {
         btn.className = btn.dataset.type === type
           ? "type-btn bg-red-500 text-white font-bold text-xs py-2.5 rounded-2xl shadow-sm transition"
-          : "type-btn bg-white/80 text-gray-800 border border-gray-200 font-bold text-xs py-2.5 rounded-2xl transition";
+          : "type-btn bg-white text-gray-800 border border-gray-200 font-bold text-xs py-2.5 rounded-2xl transition";
       });
     }
 
@@ -1194,7 +1224,7 @@ function getOrCreateSheet(ss, name, headers) {
       const namaUtama = document.getElementById("inputNama").value;
       if (!namaUtama) return showToast("Pilih nama dulu ya!", true);
       if (!currentStream) {
-        startCamera();
+        startCamera(true);
         return showToast("Aktifkan kamera dulu ya!", true);
       }
 
@@ -1225,11 +1255,18 @@ function getOrCreateSheet(ss, name, headers) {
       ctx.font = `600 ${Math.max(13, Math.round(w * 0.025))}px sans-serif`;
       ctx.fillText(`ABSEN ERA 1 | ${selectedType} | ${allNames.join(", ")}`, 16, h - 16);
 
-      lastPhotoBlob = await new Promise(res => canvas.toBlob(res, "image/jpeg", 0.75));
-      const photoBase64 = canvas.toDataURL("image/jpeg", 0.72);
+      lastPhotoBlob = await new Promise(res => canvas.toBlob(res, "image/jpeg", 0.72));
+      const photoBase64 = canvas.toDataURL("image/jpeg", 0.68);
 
+      // Matikan kamera setelah jepret supaya HP langsung adem
+      if (currentStream) {
+        currentStream.getTracks().forEach(t => t.stop());
+        currentStream = null;
+      }
+      video.srcObject = null;
       video.classList.add("is-hidden");
       canvas.classList.remove("is-hidden");
+      document.getElementById("cameraOverlay").classList.add("hidden");
       document.getElementById("btnRetake").classList.remove("hidden");
 
       btn.disabled = true;
@@ -1442,7 +1479,6 @@ function getOrCreateSheet(ss, name, headers) {
       const card = document.getElementById("confirmCard");
       modal.classList.remove("hidden", "is-closing");
       card.classList.remove("is-closing");
-      void card.offsetWidth;
       modal.classList.add("is-opening");
       card.classList.add("is-opening");
     }
@@ -1461,7 +1497,7 @@ function getOrCreateSheet(ss, name, headers) {
         modal.classList.remove("is-closing");
         card.classList.remove("is-closing");
         if (confirmed && typeof cb === "function") cb();
-      }, 210);
+      }, 170);
     }
 
     function deleteMember(id) {
@@ -1485,7 +1521,7 @@ function getOrCreateSheet(ss, name, headers) {
     }
 
     // =========================================================================
-    // SYNC GOOGLE SHEETS (INTERVAL 5 DETIK + GUARD)
+    // SYNC GOOGLE SHEETS (INTERVAL 30 DETIK + HANYA SAAT TAB AKTIF)
     // =========================================================================
     function syncTeamToSheet() {
       if (!SCRIPT_URL || SCRIPT_URL.includes("GANTI_DENGAN")) return;
@@ -1526,8 +1562,10 @@ function getOrCreateSheet(ss, name, headers) {
     renderWarnings();
     renderTeamList();
     syncAllData(false);
-    startCamera();
-    setInterval(() => syncAllData(false), 5000);
+    // Sync otomatis diperpanjang ke 30 detik & skip kalau tab sedang tidak aktif
+    setInterval(() => {
+      if (!document.hidden) syncAllData(false);
+    }, 30000);
   </script>
 </body>
 </html>
